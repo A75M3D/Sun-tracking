@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function userDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isActive() { return signedIn() && userDoc().isActive == true; }
+    function isAdmin() { return isActive() && userDoc().role == 'admin'; }
+    function isTechnician() { return isActive() && userDoc().role in ['technician', 'admin']; }
+    function ownsDevice(deviceId) {
+      return get(/databases/$(database)/documents/devices/$(deviceId)).data.ownerId == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      // Role can never be self-escalated: new users are always customer.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role == 'customer'
+        && request.resource.data.isActive == true;
+      allow update: if isAdmin()
+        || (signedIn() && request.auth.uid == uid
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.isActive == resource.data.isActive);
+      allow delete: if isAdmin();
+    }
+
+    match /devices/{deviceId} {
+      allow read: if isActive() && (resource.data.ownerId == request.auth.uid || isTechnician());
+      allow create: if isActive() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isActive() && (resource.data.ownerId == request.auth.uid || isTechnician())
+        && request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if isAdmin() || (isActive() && resource.data.ownerId == request.auth.uid && isTechnician());
+    }
+
+    match /deviceTelemetry/{docId} {
+      allow read: if isActive() && (ownsDevice(resource.data.deviceId) || isTechnician());
+      allow create: if isActive() && (ownsDevice(request.resource.data.deviceId) || isTechnician());
+      allow update, delete: if isAdmin();
+    }
+
+    match /deviceCommands/{commandId} {
+      allow read: if isActive() && (ownsDevice(resource.data.deviceId) || isTechnician());
+      allow create: if isActive() && request.resource.data.userId == request.auth.uid
+        && (ownsDevice(request.resource.data.deviceId) || isTechnician());
+      allow update: if isTechnician();
+      allow delete: if isAdmin();
+    }
+
+    match /alerts/{alertId} {
+      allow read: if isActive() && (ownsDevice(resource.data.deviceId) || isTechnician());
+      allow create, update: if isTechnician();
+      allow delete: if isAdmin();
+    }
+
+    match /notifications/{docId} {
+      allow read, update: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create, delete: if isAdmin();
+    }
+
+    match /maintenance/{docId} {
+      allow read, write: if isTechnician();
+    }
+
+    match /systemSettings/{docId} {
+      allow read: if isActive();
+      allow write: if isAdmin();
+    }
+  }
+}
