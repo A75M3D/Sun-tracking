@@ -64,10 +64,10 @@ class _SplashScreenState extends State<SplashScreen>
                     end: Alignment.bottomCenter,
                     colors: [
                       Color.lerp(Colors.black, const Color(0xFF10243A), dawn)!,
-                      Color.lerp(Colors.black, const Color(0xFF7C3A06),
-                          dawn * .85)!,
-                      Color.lerp(Colors.black, const Color(0xFFF59E0B),
-                          dawn * .55)!,
+                      Color.lerp(
+                          Colors.black, const Color(0xFF7C3A06), dawn * .85)!,
+                      Color.lerp(
+                          Colors.black, const Color(0xFFF59E0B), dawn * .55)!,
                     ],
                     stops: const [0, .68, 1],
                   ),
@@ -102,7 +102,11 @@ class _SplashScreenState extends State<SplashScreen>
                       Color(0xFFFFF3C4),
                       Color(0xFFFFC24D),
                       Color(0xFFF59E0B),
-                    ], stops: [0, .55, 1]),
+                    ], stops: [
+                      0,
+                      .55,
+                      1
+                    ]),
                     boxShadow: [
                       BoxShadow(
                           color: const Color(0xFFF59E0B)
@@ -130,32 +134,42 @@ class _SplashScreenState extends State<SplashScreen>
                     offset: Offset(0, 18 * (1 - reveal)),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const BrandLogo(size: 104, onDark: true),
-                        const SizedBox(height: 24),
-                        const Text('ATTILA-Sun Tracking System',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 30,
-                                fontWeight: FontWeight.w800,
-                                height: 1.2,
-                                shadows: [
-                                  Shadow(color: Colors.black54, blurRadius: 18)
-                                ])),
-                        const SizedBox(height: 6),
-                        Text('نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'.tr,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                                color: Color(0xFFFBBF24),
-                                fontSize: 14,
-                                height: 1.6,
-                                fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 12),
-                        Text('حركة ذكية.. وطاقة مستمرة'.tr,
-                            style: const TextStyle(
-                                color: Colors.white70, fontSize: 16)),
-                      ]),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 760),
+                        child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              const BrandLogo(size: 104, onDark: true),
+                              const SizedBox(height: 24),
+                              Text('ATTILA-Sun Tracking System',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize:
+                                          (size.width * .07).clamp(28.0, 48.0),
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.25,
+                                      shadows: const [
+                                        Shadow(
+                                            color: Colors.black54,
+                                            blurRadius: 18)
+                                      ])),
+                              const SizedBox(height: 10),
+                              Text('عين الشمس'.tr,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                      color: Color(0xFFFBBF24),
+                                      fontSize: 12,
+                                      letterSpacing: 2,
+                                      fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 8),
+                              Text('حركة ذكية.. وطاقة مستمرة'.tr,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                      color: Colors.white70, fontSize: 13)),
+                            ]),
+                      ),
                     ),
                   ),
                 ),
@@ -166,7 +180,6 @@ class _SplashScreenState extends State<SplashScreen>
       );
 }
 
-
 /// Soft realistic solar glow: layered halo, faint rays and a subtle
 /// horizontal anamorphic flare streak through the sun. No hard edges.
 class _SolarGlowPainter extends CustomPainter {
@@ -176,8 +189,11 @@ class _SolarGlowPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (dawn <= 0) return;
     final sunSize = size.shortestSide * .27;
-    final center = Offset(size.width / 2,
-        size.height - (-sunSize * .62 + rise * size.height * .20) - sunSize / 2);
+    final center = Offset(
+        size.width / 2,
+        size.height -
+            (-sunSize * .62 + rise * size.height * .20) -
+            sunSize / 2);
     // Layered atmospheric halo.
     for (final (radius, alpha) in [
       (sunSize * 2.6, .10),
@@ -202,10 +218,8 @@ class _SolarGlowPainter extends CustomPainter {
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18);
     for (var i = 0; i < 12; i++) {
       final a = i * 3.141592653589793 / 6 + .26;
-      canvas.drawLine(
-          center + Offset.fromDirection(a, sunSize * .55),
-          center + Offset.fromDirection(a, sunSize * 1.7),
-          rayPaint);
+      canvas.drawLine(center + Offset.fromDirection(a, sunSize * .55),
+          center + Offset.fromDirection(a, sunSize * 1.7), rayPaint);
     }
     // Subtle anamorphic horizontal flare streak.
     final streak = Rect.fromCenter(
@@ -219,12 +233,22 @@ class _SolarGlowPainter extends CustomPainter {
             Color(0xB3FFF3C4),
             Color(0x66FFC24D),
             Colors.transparent,
-          ], stops: [0, .32, .5, .68, 1])
-              .createShader(streak)
+          ], stops: [
+            0,
+            .32,
+            .5,
+            .68,
+            1
+          ]).createShader(streak)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14));
     // Small secondary flare ghosts along the diagonal, very faint.
-    for (final (t, r, alpha) in [(.35, .08, .05), (.62, .12, .035), (.85, .06, .06)]) {
-      final c = Offset.lerp(center, Offset(size.width * .82, size.height * .18), t)!;
+    for (final (t, r, alpha) in [
+      (.35, .08, .05),
+      (.62, .12, .035),
+      (.85, .06, .06)
+    ]) {
+      final c =
+          Offset.lerp(center, Offset(size.width * .82, size.height * .18), t)!;
       canvas.drawCircle(
           c,
           sunSize * r,
@@ -249,22 +273,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _controller = PageController();
   int _page = 0;
   static List<(IconData, String, String)> get _pages => [
-    (
-      Icons.wb_sunny_outlined,
-      'تتبع شمسي ذكي'.tr,
-      'منظومتك تتبع الشمس تلقائياً من الشروق للغروب، لتعظيم إنتاج الطاقة طوال اليوم.'.tr
-    ),
-    (
-      Icons.monitor_heart_outlined,
-      'مراقبة لحظية'.tr,
-      'القدرة والبطارية والرياح وزوايا الألواح، كلها في لوحة واحدة واضحة.'.tr
-    ),
-    (
-      Icons.shield_outlined,
-      'حماية وتحكم آمن'.tr,
-      'أوضاع حماية الرياح والتنظيف والليل، مع سجل أوامر وتنبيهات فورية.'.tr
-    ),
-  ];
+        (
+          Icons.wb_sunny_outlined,
+          'تتبع شمسي ذكي'.tr,
+          'منظومتك تتبع الشمس تلقائياً من الشروق للغروب، لتعظيم إنتاج الطاقة طوال اليوم.'
+              .tr
+        ),
+        (
+          Icons.monitor_heart_outlined,
+          'مراقبة لحظية'.tr,
+          'القدرة والبطارية والرياح وزوايا الألواح، كلها في لوحة واحدة واضحة.'
+              .tr
+        ),
+        (
+          Icons.shield_outlined,
+          'حماية وتحكم آمن'.tr,
+          'أوضاع حماية الرياح والتنظيف والليل، مع سجل أوامر وتنبيهات فورية.'.tr
+        ),
+      ];
 
   @override
   void dispose() {
@@ -479,9 +505,14 @@ class _AuthShell extends StatelessWidget {
                     style:
                         TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
-                Text('نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'.tr,
+                Text(
+                    'نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'
+                        .tr,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13.5, height: 1.6, color: context.mutedColor)),
+                    style: TextStyle(
+                        fontSize: 13.5,
+                        height: 1.6,
+                        color: context.mutedColor)),
                 const SizedBox(height: 24),
               ],
               if (onBack != null)
@@ -505,7 +536,8 @@ class _AuthShell extends StatelessWidget {
                 InfoBanner(
                   title: 'Firebase غير مربوط في هذه النسخة'.tr,
                   message:
-                      'تأكيد البريد واستعادة كلمة المرور يعملان فور ربط Firebase. يمكنك استكشاف الوضع التجريبي (محاكاة موسومة) من شاشة الدخول.'.tr,
+                      'تأكيد البريد واستعادة كلمة المرور يعملان فور ربط Firebase. يمكنك استكشاف الوضع التجريبي (محاكاة موسومة) من شاشة الدخول.'
+                          .tr,
                   icon: Icons.cloud_off_outlined,
                   color: AppColors.info,
                 ),
@@ -569,13 +601,17 @@ class _BrandPanel extends StatelessWidget {
                         height: 1.3)),
                 SizedBox(height: 16),
                 Text(
-                    'تتبع ذكي، مراقبة لحظية، وحماية تلقائية لمنظومتك الشمسية من أي مكان.'.tr,
+                    'تتبع ذكي، مراقبة لحظية، وحماية تلقائية لمنظومتك الشمسية من أي مكان.'
+                        .tr,
                     style: TextStyle(
-                        color: Colors.white70, fontSize: 16, height: 1.7)),
+                        color: Colors.white70, fontSize: 13, height: 1.7)),
                 SizedBox(height: 28),
                 for (final (icon, text) in [
                   (Icons.wb_sunny_outlined, 'تتبع تلقائي من الشروق للغروب'.tr),
-                  (Icons.monitor_heart_outlined, 'قراءات حية وتنبيهات فورية'.tr),
+                  (
+                    Icons.monitor_heart_outlined,
+                    'قراءات حية وتنبيهات فورية'.tr
+                  ),
                   (Icons.shield_outlined, 'حماية رياح وتنظيف ووضع ليلي'.tr),
                 ])
                   Padding(
@@ -661,6 +697,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _remember = true;
     }
   }
+
   @override
   void dispose() {
     _email.dispose();
@@ -694,79 +731,85 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) => _AuthShell(
         title: 'مرحباً بعودتك'.tr,
         subtitle:
-            'سجل الدخول لمراقبة منظومتك والتحكم بها. تأكيد البريد إلزامي قبل الدخول.'.tr,
+            'سجل الدخول لمراقبة منظومتك والتحكم بها. تأكيد البريد إلزامي قبل الدخول.'
+                .tr,
         child: Form(
           key: _form,
           child: AutofillGroup(
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-            TextFormField(
-                controller: _email,
-                validator: _emailValidator,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.username, AutofillHints.email],
-                textInputAction: TextInputAction.next,
-                textDirection: TextDirection.ltr,
-                decoration: InputDecoration(
-                    labelText: 'البريد الإلكتروني'.tr,
-                    hintText: 'name@example.com',
-                    prefixIcon: Icon(Icons.email_outlined))),
-            const SizedBox(height: 16),
-            TextFormField(
-                controller: _password,
-                validator: _passwordValidator,
-                obscureText: _obscure,
-                autofillHints: const [AutofillHints.password],
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
-                    labelText: 'كلمة المرور'.tr,
-                    prefixIcon: const Icon(Icons.lock_outlined),
-                    suffixIcon: IconButton(
-                        icon: Icon(_obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined),
-                        onPressed: () =>
-                            setState(() => _obscure = !_obscure)))),
-            Row(children: [
-              Checkbox(
-                value: _remember,
-                visualDensity: VisualDensity.compact,
-                onChanged: (v) => setState(() => _remember = v ?? false),
-              ),
-              Expanded(
-                child: InkWell(
-                  onTap: () => setState(() => _remember = !_remember),
-                  child: Text('تذكّرني'.tr),
+                TextFormField(
+                    controller: _email,
+                    validator: _emailValidator,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [
+                      AutofillHints.username,
+                      AutofillHints.email
+                    ],
+                    textInputAction: TextInputAction.next,
+                    textDirection: TextDirection.ltr,
+                    decoration: InputDecoration(
+                        labelText: 'البريد الإلكتروني'.tr,
+                        hintText: 'name@example.com',
+                        prefixIcon: Icon(Icons.email_outlined))),
+                const SizedBox(height: 16),
+                TextFormField(
+                    controller: _password,
+                    validator: _passwordValidator,
+                    obscureText: _obscure,
+                    autofillHints: const [AutofillHints.password],
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _submit(),
+                    decoration: InputDecoration(
+                        labelText: 'كلمة المرور'.tr,
+                        prefixIcon: const Icon(Icons.lock_outlined),
+                        suffixIcon: IconButton(
+                            icon: Icon(_obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined),
+                            onPressed: () =>
+                                setState(() => _obscure = !_obscure)))),
+                Row(children: [
+                  Checkbox(
+                    value: _remember,
+                    visualDensity: VisualDensity.compact,
+                    onChanged: (v) => setState(() => _remember = v ?? false),
+                  ),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => setState(() => _remember = !_remember),
+                      child: Text('تذكّرني'.tr),
+                    ),
+                  ),
+                  TextButton(
+                      onPressed: widget.onForgot,
+                      child: Text('نسيت كلمة المرور؟'.tr)),
+                ]),
+                const SizedBox(height: 8),
+                _BusyButton(
+                    label: 'تسجيل الدخول'.tr, busy: _busy, onPressed: _submit),
+                const SizedBox(height: 20),
+                Row(children: [
+                  const Expanded(child: Divider()),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text('أو'.tr,
+                        style: TextStyle(color: context.mutedColor)),
+                  ),
+                  const Expanded(child: Divider()),
+                ]),
+                const SizedBox(height: 20),
+                OutlinedButton.icon(
+                  onPressed: () => context.read<AppState>().enterDemo(),
+                  icon: const Icon(Icons.science_outlined),
+                  label: Text('استكشاف الوضع التجريبي (محاكاة)'.tr),
                 ),
-              ),
-              TextButton(
-                  onPressed: widget.onForgot,
-                  child: Text('نسيت كلمة المرور؟'.tr)),
-            ]),
-            const SizedBox(height: 8),
-            _BusyButton(label: 'تسجيل الدخول'.tr, busy: _busy, onPressed: _submit),
-            const SizedBox(height: 20),
-            Row(children: [
-              const Expanded(child: Divider()),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text('أو'.tr, style: TextStyle(color: context.mutedColor)),
-              ),
-              const Expanded(child: Divider()),
-            ]),
-            const SizedBox(height: 20),
-            OutlinedButton.icon(
-              onPressed: () => context.read<AppState>().enterDemo(),
-              icon: const Icon(Icons.science_outlined),
-              label: Text('استكشاف الوضع التجريبي (محاكاة)'.tr),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-                onPressed: widget.onRegister,
-                child: Text('ليس لديك حساب؟ أنشئ حساباً جديداً'.tr)),
-                  ])),
+                const SizedBox(height: 8),
+                TextButton(
+                    onPressed: widget.onRegister,
+                    child: Text('ليس لديك حساب؟ أنشئ حساباً جديداً'.tr)),
+              ])),
         ),
       );
 }
@@ -813,7 +856,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) => _AuthShell(
         title: 'إنشاء حساب جديد'.tr,
-        subtitle: 'سنرسل رابط تأكيد إلى بريدك، ولن تتمكن من الدخول قبل تأكيده.'.tr,
+        subtitle:
+            'سنرسل رابط تأكيد إلى بريدك، ولن تتمكن من الدخول قبل تأكيده.'.tr,
         onBack: widget.onLogin,
         child: Form(
           key: _form,
@@ -821,70 +865,74 @@ class _RegisterScreenState extends State<RegisterScreen> {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-            TextFormField(
-                controller: _name,
-                validator: (v) => (v == null || v.trim().length < 3)
-                    ? 'أدخل الاسم الكامل'.tr
-                    : null,
-                autofillHints: const [AutofillHints.name],
-                decoration: InputDecoration(
-                    labelText: 'الاسم الكامل'.tr,
-                    prefixIcon: Icon(Icons.person_outlined))),
-            const SizedBox(height: 16),
-            TextFormField(
-                controller: _email,
-                validator: _emailValidator,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.username, AutofillHints.email],
-                textDirection: TextDirection.ltr,
-                decoration: InputDecoration(
-                    labelText: 'البريد الإلكتروني'.tr,
-                    hintText: 'name@example.com',
-                    prefixIcon: Icon(Icons.email_outlined))),
-            const SizedBox(height: 16),
-            TextFormField(
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                autofillHints: const [AutofillHints.telephoneNumber],
-                decoration: InputDecoration(
-                    labelText: 'رقم الهاتف'.tr,
-                    prefixIcon: Icon(Icons.phone_outlined))),
-            const SizedBox(height: 16),
-            TextFormField(
-                controller: _password,
-                validator: _passwordValidator,
-                obscureText: _obscure,
-                autofillHints: const [AutofillHints.newPassword],
-                decoration: InputDecoration(
-                    labelText: 'كلمة المرور'.tr,
-                    helperText: '8 أحرف على الأقل'.tr,
-                    prefixIcon: const Icon(Icons.lock_outlined),
-                    suffixIcon: IconButton(
-                        icon: Icon(_obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined),
-                        onPressed: () =>
-                            setState(() => _obscure = !_obscure)))),
-            const SizedBox(height: 16),
-            TextFormField(
-                controller: _confirm,
-                obscureText: _obscure,
-                autofillHints: const [AutofillHints.newPassword],
-                validator: (v) =>
-                    v != _password.text ? 'كلمتا المرور غير متطابقتين'.tr : null,
-                decoration: InputDecoration(
-                    labelText: 'تأكيد كلمة المرور'.tr,
-                    prefixIcon: Icon(Icons.lock_reset_outlined))),
-            const SizedBox(height: 24),
-            _BusyButton(
-                label: 'إنشاء الحساب وإرسال رابط التأكيد'.tr,
-                busy: _busy,
-                onPressed: _submit),
-            const SizedBox(height: 8),
-            TextButton(
-                onPressed: widget.onLogin,
-                child: Text('لديك حساب؟ سجل الدخول'.tr)),
-                  ])),
+                TextFormField(
+                    controller: _name,
+                    validator: (v) => (v == null || v.trim().length < 3)
+                        ? 'أدخل الاسم الكامل'.tr
+                        : null,
+                    autofillHints: const [AutofillHints.name],
+                    decoration: InputDecoration(
+                        labelText: 'الاسم الكامل'.tr,
+                        prefixIcon: Icon(Icons.person_outlined))),
+                const SizedBox(height: 16),
+                TextFormField(
+                    controller: _email,
+                    validator: _emailValidator,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [
+                      AutofillHints.username,
+                      AutofillHints.email
+                    ],
+                    textDirection: TextDirection.ltr,
+                    decoration: InputDecoration(
+                        labelText: 'البريد الإلكتروني'.tr,
+                        hintText: 'name@example.com',
+                        prefixIcon: Icon(Icons.email_outlined))),
+                const SizedBox(height: 16),
+                TextFormField(
+                    controller: _phone,
+                    keyboardType: TextInputType.phone,
+                    autofillHints: const [AutofillHints.telephoneNumber],
+                    decoration: InputDecoration(
+                        labelText: 'رقم الهاتف'.tr,
+                        prefixIcon: Icon(Icons.phone_outlined))),
+                const SizedBox(height: 16),
+                TextFormField(
+                    controller: _password,
+                    validator: _passwordValidator,
+                    obscureText: _obscure,
+                    autofillHints: const [AutofillHints.newPassword],
+                    decoration: InputDecoration(
+                        labelText: 'كلمة المرور'.tr,
+                        helperText: '8 أحرف على الأقل'.tr,
+                        prefixIcon: const Icon(Icons.lock_outlined),
+                        suffixIcon: IconButton(
+                            icon: Icon(_obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined),
+                            onPressed: () =>
+                                setState(() => _obscure = !_obscure)))),
+                const SizedBox(height: 16),
+                TextFormField(
+                    controller: _confirm,
+                    obscureText: _obscure,
+                    autofillHints: const [AutofillHints.newPassword],
+                    validator: (v) => v != _password.text
+                        ? 'كلمتا المرور غير متطابقتين'.tr
+                        : null,
+                    decoration: InputDecoration(
+                        labelText: 'تأكيد كلمة المرور'.tr,
+                        prefixIcon: Icon(Icons.lock_reset_outlined))),
+                const SizedBox(height: 24),
+                _BusyButton(
+                    label: 'إنشاء الحساب وإرسال رابط التأكيد'.tr,
+                    busy: _busy,
+                    onPressed: _submit),
+                const SizedBox(height: 8),
+                TextButton(
+                    onPressed: widget.onLogin,
+                    child: Text('لديك حساب؟ سجل الدخول'.tr)),
+              ])),
         ),
       );
 }
@@ -924,7 +972,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     return _AuthShell(
       title: 'أكّد بريدك الإلكتروني'.tr,
       subtitle:
-          'أرسلنا رابط تأكيد إلى بريدك. الدخول ممنوع قبل التأكيد حمايةً لحسابك ومنظومتك.'.tr,
+          'أرسلنا رابط تأكيد إلى بريدك. الدخول ممنوع قبل التأكيد حمايةً لحسابك ومنظومتك.'
+              .tr,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         AppCard(
           padding: const EdgeInsets.all(24),
@@ -949,7 +998,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                     const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 8),
             Text(
-                'افتح الرسالة واضغط رابط التأكيد، ثم ارجع هنا واضغط «تم التأكيد». تحقق من مجلد الرسائل غير المرغوبة إن لم تجدها.'.tr,
+                'افتح الرسالة واضغط رابط التأكيد، ثم ارجع هنا واضغط «تم التأكيد». تحقق من مجلد الرسائل غير المرغوبة إن لم تجدها.'
+                    .tr,
                 textAlign: TextAlign.center,
                 style: Theme.of(context)
                     .textTheme
@@ -1052,7 +1102,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) => _AuthShell(
         title: 'استعادة كلمة المرور'.tr,
         subtitle:
-            'أدخل بريدك المسجل وسنرسل لك رابطاً آمناً لتعيين كلمة مرور جديدة.'.tr,
+            'أدخل بريدك المسجل وسنرسل لك رابطاً آمناً لتعيين كلمة مرور جديدة.'
+                .tr,
         onBack: widget.onBack,
         child: _sent
             ? Column(
@@ -1075,7 +1126,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                               fontWeight: FontWeight.w800, fontSize: 17)),
                       const SizedBox(height: 8),
                       Text(
-                          'إذا كان ${_email.text.trim()} مسجلاً لدينا، ستصلك رسالة فيها رابط تعيين كلمة مرور جديدة. تحقق من مجلد الرسائل غير المرغوبة أيضاً.'.tr,
+                          'إذا كان ${_email.text.trim()} مسجلاً لدينا، ستصلك رسالة فيها رابط تعيين كلمة مرور جديدة. تحقق من مجلد الرسائل غير المرغوبة أيضاً.'
+                              .tr,
                           textAlign: TextAlign.center,
                           style: Theme.of(context)
                               .textTheme
