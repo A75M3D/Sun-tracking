@@ -1,3 +1,5 @@
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/material.dart';
@@ -5,8 +7,42 @@ import 'package:web/web.dart' as web;
 
 bool _registered = false;
 
-/// Real solar-farm footage (Pexels, free license) as a muted looping
-/// background video with a poster fallback while it loads.
+/// Real camera footage (NOT AI-generated): "Field Of Solar Panels" by K
+/// on Pexels — https://www.pexels.com/video/field-of-solar-panels-4324108/
+/// License: Pexels License (free to use) — https://www.pexels.com/license/
+/// Master is true 4K UHD 3840×2160 @24fps. The player picks an adaptive
+/// rendition by viewport size × devicePixelRatio and network conditions
+/// (poster first, progressive streaming), so phones/slow networks never
+/// download the 64MB 4K file, while large fast displays get real 4K.
+String _adaptiveSource() {
+  const base = 'https://videos.pexels.com/video-files/4324108/';
+  final physicalWidth = web.window.innerWidth * web.window.devicePixelRatio;
+  var effectiveType = '';
+  var saveData = false;
+  try {
+    final connection =
+        (web.window.navigator as JSObject).getProperty('connection'.toJS);
+    if (connection != null && !connection.isUndefinedOrNull) {
+      final conn = connection as JSObject;
+      effectiveType =
+          conn.getProperty<JSString?>('effectiveType'.toJS)?.toDart ?? '';
+      saveData = conn.getProperty<JSBoolean?>('saveData'.toJS)?.toDart ?? false;
+    }
+  } catch (_) {
+    // Network Information API unavailable: fall back to size only.
+  }
+  if (saveData || effectiveType == '2g' || effectiveType == 'slow-2g') {
+    return '${base}4324108-sd_960_540_24fps.mp4';
+  }
+  if (physicalWidth > 2200 && effectiveType != '3g') {
+    return '${base}4324108-uhd_3840_2160_24fps.mp4'; // true 4K
+  }
+  if (physicalWidth > 1280) {
+    return '${base}4324108-hd_1920_1080_24fps.mp4';
+  }
+  return '${base}4324108-hd_1280_720_24fps.mp4';
+}
+
 class VideoBackground extends StatelessWidget {
   const VideoBackground({super.key});
 
@@ -18,10 +54,9 @@ class VideoBackground extends StatelessWidget {
         'solar-bg-video',
         (int viewId) {
           final video = web.HTMLVideoElement()
-            ..src =
-                'https://videos.pexels.com/video-files/2887461/2887461-hd_1920_1080_25fps.mp4'
+            ..src = _adaptiveSource()
             ..poster =
-                'https://images.pexels.com/videos/2887461/pictures/preview-0.jpg'
+                'https://images.pexels.com/videos/4324108/pictures/preview-0.jpg'
             ..autoplay = true
             ..muted = true
             ..loop = true;

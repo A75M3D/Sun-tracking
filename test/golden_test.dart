@@ -49,6 +49,10 @@ Future<AppState> _demoState() async {
   await state.loadAdmin();
   // Freeze time-dependent data so goldens are deterministic.
   final fixed = DateTime(2026, 12, 26, 10, 30);
+  state.devices = [
+    for (final d in state.devices) d.copyWith(lastSeen: fixed)
+  ];
+  state.adminDevices = state.devices;
   state.telemetry = Telemetry(
     deviceId: 'demo-1',
     timestamp: fixed,
