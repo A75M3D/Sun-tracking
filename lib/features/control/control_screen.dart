@@ -8,6 +8,7 @@ import '../../core/widgets/responsive.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
 import '../dashboard/dashboard_screen.dart' show fmt;
+import '../../core/l10n.dart';
 
 class LiveMonitoringScreen extends StatelessWidget {
   const LiveMonitoringScreen({super.key});
@@ -18,19 +19,19 @@ class LiveMonitoringScreen extends StatelessWidget {
     final device = state.selected;
     return ListView(padding: Responsive.pagePadding(context), children: [
       PageHeader(
-        eyebrow: 'المراقبة الحية',
-        title: device?.deviceName ?? 'لا جهاز',
+        eyebrow: 'المراقبة الحية'.tr,
+        title: device?.deviceName.tr ?? 'لا جهاز'.tr,
         subtitle: t == null
-            ? 'بانتظار القراءات…'
-            : 'آخر تحديث ${DateFormat('HH:mm:ss').format(t.timestamp)}',
+            ? 'بانتظار القراءات…'.tr
+            : 'آخر تحديث ${DateFormat('.trHH:mm:ss').format(t.timestamp)}',
         trailing: (device?.connected ?? false)
             ? StatusPill.online()
             : StatusPill.offline(),
       ),
       if (state.demoMode) ...[
-        const InfoBanner(
-          title: 'مراقبة محاكاة (Demo)',
-          message: 'ليست بيانات جهاز حقيقي.',
+        InfoBanner(
+          title: 'مراقبة محاكاة (Demo)'.tr,
+          message: 'ليست بيانات جهاز حقيقي.'.tr,
         ),
         const SizedBox(height: 16),
       ],
@@ -41,30 +42,30 @@ class LiveMonitoringScreen extends StatelessWidget {
             tilt: t?.tiltAngle ?? 0,
             elevation: t?.solarElevation ?? 0),
       ),
-      const SectionTitle('الزوايا والقدرة'),
+      SectionTitle('الزوايا والقدرة'.tr),
       AdaptiveGrid(
         phoneColumns: 2,
         minTileWidth: 210,
         tileHeight: 150,
         children: [
           MetricCard(
-              title: 'زاوية الدوران',
+              title: 'زاوية الدوران'.tr,
               value: '${fmt(t?.rotationAngle ?? 0, 0)}°',
               icon: Icons.rotate_right_outlined,
-              caption: 'من 360°',
+              caption: 'من 360°'.tr,
               progress: ((t?.rotationAngle ?? 0) / 360).clamp(0, 1)),
           MetricCard(
-              title: 'زاوية الميل',
+              title: 'زاوية الميل'.tr,
               value: '${fmt(t?.tiltAngle ?? 0, 0)}°',
               icon: Icons.screen_rotation_alt_outlined,
-              caption: 'من 60°',
+              caption: 'من 60°'.tr,
               progress: ((t?.tiltAngle ?? 0) / 60).clamp(0, 1)),
           MetricCard(
-              title: 'القدرة الحالية',
+              title: 'القدرة الحالية'.tr,
               value: '${fmt(t?.currentPowerW ?? 0, 0)} W',
               icon: Icons.bolt_outlined),
           MetricCard(
-              title: 'البطارية',
+              title: 'البطارية'.tr,
               value: '${fmt(t?.batteryPercentage ?? 0, 0)}%',
               icon: Icons.battery_charging_full_outlined,
               color: AppColors.success,
@@ -72,29 +73,29 @@ class LiveMonitoringScreen extends StatelessWidget {
               progress: ((t?.batteryPercentage ?? 0) / 100).clamp(0, 1)),
         ],
       ),
-      const SectionTitle('البيئة'),
+      SectionTitle('البيئة'.tr),
       AdaptiveGrid(
         phoneColumns: 2,
         minTileWidth: 210,
         tileHeight: 150,
         children: [
           MetricCard(
-              title: 'سمت الشمس',
+              title: 'سمت الشمس'.tr,
               value: '${fmt(t?.solarAzimuth ?? 0, 0)}°',
               icon: Icons.explore_outlined),
           MetricCard(
-              title: 'ارتفاع الشمس',
+              title: 'ارتفاع الشمس'.tr,
               value: '${fmt(t?.solarElevation ?? 0, 0)}°',
               icon: Icons.wb_sunny_outlined,
               progress: ((t?.solarElevation ?? 0) / 90).clamp(0, 1)),
           MetricCard(
-              title: 'سرعة الرياح',
+              title: 'سرعة الرياح'.tr,
               value: '${fmt(t?.windSpeed ?? 0)} m/s',
               icon: Icons.air,
               color: AppColors.info,
               progress: ((t?.windSpeed ?? 0) / 15).clamp(0, 1)),
           MetricCard(
-              title: 'حرارة صندوق التحكم',
+              title: 'حرارة صندوق التحكم'.tr,
               value: '${fmt(t?.controllerTemperature ?? 0)}°C',
               icon: Icons.thermostat_outlined,
               color: AppColors.danger),
@@ -118,7 +119,7 @@ class _ControlScreenState extends State<ControlScreen> {
     if (_running != null) return;
     if (type.sensitive &&
         !await confirmAction(
-            context, 'تأكيد الأمر', 'تنفيذ «${type.label}»؟')) {
+            context, 'تأكيد الأمر'.tr, 'تنفيذ «${type.label}»؟'.tr)) {
       return;
     }
     if (!mounted) return;
@@ -127,10 +128,10 @@ class _ControlScreenState extends State<ControlScreen> {
     if (!mounted) return;
     setState(() => _running = null);
     final message = switch (status) {
-      'simulated' => 'تم تنفيذ «${type.label}» في وضع المحاكاة',
-      'sent' => 'تم إرسال «${type.label}» إلى الجهاز',
-      'duplicate' => 'الأمر قيد التنفيذ بالفعل',
-      _ => 'فشل إرسال الأمر — تحقق من الاتصال',
+      'simulated' => 'تم تنفيذ «${type.label}» في وضع المحاكاة'.tr,
+      'sent' => 'تم إرسال «${type.label}» إلى الجهاز'.tr,
+      'duplicate' => 'الأمر قيد التنفيذ بالفعل'.tr,
+      _ => 'فشل إرسال الأمر — تحقق من الاتصال'.tr,
     };
     showAppSnack(context, message, error: status == 'failed');
   }
@@ -185,23 +186,23 @@ class _ControlScreenState extends State<ControlScreen> {
     final mode = device?.mode;
     return ListView(padding: Responsive.pagePadding(context), children: [
       PageHeader(
-        eyebrow: 'التحكم',
-        title: device?.deviceName ?? 'لا جهاز',
+        eyebrow: 'التحكم'.tr,
+        title: device?.deviceName.tr ?? 'لا جهاز'.tr,
         subtitle:
-            'الوضع الحالي: ${mode?.label ?? '—'}${state.demoMode ? ' • أوامر محاكاة منفصلة عن الجهاز الحقيقي' : ''}',
+            'الوضع الحالي: ${mode?.label ?? '.tr—'}${state.demoMode ? ' • أوامر محاكاة منفصلة عن الجهاز الحقيقي'.tr : ''}',
         trailing: (device?.connected ?? false)
             ? StatusPill.online()
             : StatusPill.offline(),
       ),
       if (state.demoMode) ...[
-        const InfoBanner(
-          title: 'وضع المحاكاة',
+        InfoBanner(
+          title: 'وضع المحاكاة'.tr,
           message:
-              'الأوامر هنا لا تصل إلى أي جهاز حقيقي، وتُسجل بوسم «محاكاة».',
+              'الأوامر هنا لا تصل إلى أي جهاز حقيقي، وتُسجل بوسم «محاكاة».'.tr,
         ),
         const SizedBox(height: 16),
       ],
-      const SectionTitle('التتبع التلقائي'),
+      SectionTitle('التتبع التلقائي'.tr),
       AdaptiveGrid(
         phoneColumns: 2,
         minTileWidth: 240,
@@ -209,31 +210,31 @@ class _ControlScreenState extends State<ControlScreen> {
         maxColumns: 2,
         children: [
           _commandCard(CommandType.autoStart, Icons.play_circle_outline,
-              'تتبع الشمس تلقائياً',
+              'تتبع الشمس تلقائياً'.tr,
               active: mode == OperatingMode.automatic),
           _commandCard(
-              CommandType.autoStop, Icons.stop_circle_outlined, 'إيقاف الحركة',
+              CommandType.autoStop, Icons.stop_circle_outlined, 'إيقاف الحركة'.tr,
               active: mode == OperatingMode.stopped),
         ],
       ),
-      const SectionTitle('التحكم اليدوي',
-          subtitle: 'خطوات صغيرة آمنة لكل ضغطة'),
+      SectionTitle('التحكم اليدوي'.tr,
+          subtitle: 'خطوات صغيرة آمنة لكل ضغطة'.tr),
       AdaptiveGrid(
         phoneColumns: 2,
         minTileWidth: 200,
         tileHeight: 154,
         children: [
           _commandCard(
-              CommandType.moveRight, Icons.rotate_right_outlined, '+5° دوران'),
+              CommandType.moveRight, Icons.rotate_right_outlined, '+5° دوران'.tr),
           _commandCard(
-              CommandType.moveLeft, Icons.rotate_left_outlined, '−5° دوران'),
+              CommandType.moveLeft, Icons.rotate_left_outlined, '−5° دوران'.tr),
           _commandCard(
-              CommandType.raise, Icons.arrow_upward_outlined, '+3° ميل'),
+              CommandType.raise, Icons.arrow_upward_outlined, '+3° ميل'.tr),
           _commandCard(
-              CommandType.lower, Icons.arrow_downward_outlined, '−3° ميل'),
+              CommandType.lower, Icons.arrow_downward_outlined, '−3° ميل'.tr),
         ],
       ),
-      const SectionTitle('أوضاع التشغيل'),
+      SectionTitle('أوضاع التشغيل'.tr),
       AdaptiveGrid(
         phoneColumns: 1,
         minTileWidth: 240,
@@ -241,23 +242,23 @@ class _ControlScreenState extends State<ControlScreen> {
         maxColumns: 3,
         children: [
           _commandCard(CommandType.windProtection, Icons.air,
-              'وضع آمن عند الرياح القوية',
+              'وضع آمن عند الرياح القوية'.tr,
               active: mode == OperatingMode.windProtection),
           _commandCard(CommandType.cleaning, Icons.cleaning_services_outlined,
-              'وضعية تنظيف الألواح',
+              'وضعية تنظيف الألواح'.tr,
               active: mode == OperatingMode.cleaning),
           _commandCard(CommandType.night, Icons.nightlight_outlined,
-              'وضعية الراحة الليلية',
+              'وضعية الراحة الليلية'.tr,
               active: mode == OperatingMode.night),
         ],
       ),
-      const SectionTitle('سجل الأوامر'),
+      SectionTitle('سجل الأوامر'.tr),
       if (state.commandLog.isEmpty)
-        const AppCard(
+        AppCard(
           child: Row(children: [
             IconBadge(icon: Icons.history_outlined),
             SizedBox(width: 12),
-            Expanded(child: Text('لا أوامر منفذة بعد في هذه الجلسة.')),
+            Expanded(child: Text('لا أوامر منفذة بعد في هذه الجلسة.'.tr)),
           ]),
         )
       else
@@ -276,7 +277,7 @@ class _ControlScreenState extends State<ControlScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-              'ملاحظة أمان: حدود الحركة وحماية المحركات يجب أن تكون مستقلة داخل Firmware الجهاز.',
+              'ملاحظة أمان: حدود الحركة وحماية المحركات يجب أن تكون مستقلة داخل Firmware الجهاز.'.tr,
               style: Theme.of(context).textTheme.bodySmall),
         ),
       ]),
@@ -306,12 +307,12 @@ class _CommandRow extends StatelessWidget {
             Text(command.type.label,
                 style: Theme.of(context).textTheme.titleSmall),
             Text(
-                '${DateFormat('HH:mm:ss').format(command.createdAt)} • ${command.status}${command.simulated ? ' • محاكاة' : ''}',
+                '${DateFormat('HH:mm:ss').format(command.createdAt)} • ${command.status}${command.simulated ? ' • محاكاة'.tr : ''}',
                 style: Theme.of(context).textTheme.bodySmall),
           ]),
         ),
         StatusPill(
-          label: failed ? 'فشل' : (command.simulated ? 'محاكاة' : 'تم'),
+          label: failed ? 'فشل'.tr : (command.simulated ? 'محاكاة'.tr : 'تم'.tr),
           color: failed ? AppColors.danger : AppColors.success,
         ),
       ]),

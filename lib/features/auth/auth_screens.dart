@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/widgets.dart';
+import '../../core/l10n.dart';
 import 'video_background_stub.dart'
     if (dart.library.html) 'video_background_web.dart';
 
@@ -18,13 +19,14 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
+  // Slow cinematic sunrise: black -> glow -> sun rises -> app opens.
   late final _anim = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1100))
+      vsync: this, duration: const Duration(milliseconds: 3400))
     ..forward();
   @override
   void initState() {
     super.initState();
-    Future<void>.delayed(const Duration(milliseconds: 1700), () {
+    Future<void>.delayed(const Duration(milliseconds: 3600), () {
       if (mounted) widget.onDone();
     });
   }
@@ -35,84 +37,207 @@ class _SplashScreenState extends State<SplashScreen>
     super.dispose();
   }
 
+  double _phase(double v, double a, double b) =>
+      Curves.easeInOut.transform(((v - a) / (b - a)).clamp(0.0, 1.0));
+
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
-          child: Stack(children: [
-            PositionedDirectional(
-              top: -120,
-              end: -80,
-              child: Container(
-                width: 320,
-                height: 320,
+        backgroundColor: Colors.black,
+        body: AnimatedBuilder(
+          animation: _anim,
+          builder: (context, _) {
+            final v = _anim.value;
+            final dawn = _phase(v, .12, .95); // gradual light
+            final rise = _phase(v, .18, .92); // slow sun rise
+            final reveal = _phase(v, .55, 1); // logo/text
+            final size = MediaQuery.sizeOf(context);
+            final sunSize = size.shortestSide * .27;
+            return Stack(fit: StackFit.expand, children: [
+              // Real 4K solar-field video, revealed as dawn breaks.
+              Opacity(opacity: dawn * .9, child: const VideoBackground()),
+              // Black night fading into a navy/orange dawn sky.
+              DecoratedBox(
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [
-                    AppColors.primary.withValues(alpha: .28),
-                    Colors.transparent,
-                  ]),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color.lerp(Colors.black, const Color(0xFF10243A), dawn)!,
+                      Color.lerp(Colors.black, const Color(0xFF7C3A06),
+                          dawn * .85)!,
+                      Color.lerp(Colors.black, const Color(0xFFF59E0B),
+                          dawn * .55)!,
+                    ],
+                    stops: const [0, .68, 1],
+                  ),
                 ),
               ),
-            ),
-            Center(
-              child: FadeTransition(
-                opacity: CurvedAnimation(parent: _anim, curve: Curves.easeOut),
-                child: ScaleTransition(
-                  scale: Tween(begin: .92, end: 1.0).animate(CurvedAnimation(
-                      parent: _anim, curve: Curves.easeOutCubic)),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      const BrandLogo(size: 112, onDark: true),
-                      const SizedBox(height: 26),
-                      const Text('عين الشمس',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 40,
-                              fontWeight: FontWeight.w800,
-                              height: 1.2)),
-                      const SizedBox(height: 6),
-                      const Text('SUN TRACKING SYSTEM',
-                          style: TextStyle(
-                              color: Color(0xFFFBBF24),
-                              fontSize: 13,
-                              letterSpacing: 4,
-                              fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 12),
-                      const Text('حركة ذكية.. وطاقة مستمرة',
-                          style:
-                              TextStyle(color: Colors.white70, fontSize: 16)),
-                      const SizedBox(height: 38),
-                      SizedBox(
-                        width: 180,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(99),
-                          child: const LinearProgressIndicator(
-                            minHeight: 5,
-                            backgroundColor: Colors.white24,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      const Text(
-                          'ATTILA – Engineering Industries & Smart Technologies',
-                          textAlign: TextAlign.center,
-                          style:
-                              TextStyle(color: Colors.white54, fontSize: 11)),
+              // Horizon glow.
+              Positioned(
+                left: -size.width * .25,
+                right: -size.width * .25,
+                bottom: -size.height * .18,
+                height: size.height * .55,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(colors: [
+                      const Color(0xFFFFC24D).withValues(alpha: .75 * dawn),
+                      const Color(0xFFF59E0B).withValues(alpha: .32 * dawn),
+                      Colors.transparent,
                     ]),
                   ),
                 ),
               ),
-            ),
-          ]),
+              // The rising sun with soft halo.
+              Positioned(
+                left: (size.width - sunSize) / 2,
+                bottom: -sunSize * .62 + rise * size.height * .20,
+                width: sunSize,
+                height: sunSize,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const RadialGradient(colors: [
+                      Color(0xFFFFF3C4),
+                      Color(0xFFFFC24D),
+                      Color(0xFFF59E0B),
+                    ], stops: [0, .55, 1]),
+                    boxShadow: [
+                      BoxShadow(
+                          color: const Color(0xFFF59E0B)
+                              .withValues(alpha: .85 * dawn),
+                          blurRadius: 90 * dawn + 10,
+                          spreadRadius: 28 * dawn),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Realistic soft solar glow + subtle anamorphic lens flare.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _SolarGlowPainter(dawn: dawn, rise: rise),
+                  ),
+                ),
+              ),
+              // Brand reveal after sunrise.
+              Center(
+                child: Opacity(
+                  opacity: reveal,
+                  child: Transform.translate(
+                    offset: Offset(0, 18 * (1 - reveal)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        const BrandLogo(size: 104, onDark: true),
+                        const SizedBox(height: 24),
+                        Text('عين الشمس'.tr,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 40,
+                                fontWeight: FontWeight.w800,
+                                height: 1.2,
+                                shadows: [
+                                  Shadow(color: Colors.black54, blurRadius: 18)
+                                ])),
+                        const SizedBox(height: 6),
+                        const Text('SUN TRACKING SYSTEM',
+                            style: TextStyle(
+                                color: Color(0xFFFBBF24),
+                                fontSize: 13,
+                                letterSpacing: 4,
+                                fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 12),
+                        Text('حركة ذكية.. وطاقة مستمرة'.tr,
+                            style: const TextStyle(
+                                color: Colors.white70, fontSize: 16)),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ]);
+          },
         ),
       );
 }
 
+
+/// Soft realistic solar glow: layered halo, faint rays and a subtle
+/// horizontal anamorphic flare streak through the sun. No hard edges.
+class _SolarGlowPainter extends CustomPainter {
+  const _SolarGlowPainter({required this.dawn, required this.rise});
+  final double dawn, rise;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (dawn <= 0) return;
+    final sunSize = size.shortestSide * .27;
+    final center = Offset(size.width / 2,
+        size.height - (-sunSize * .62 + rise * size.height * .20) - sunSize / 2);
+    // Layered atmospheric halo.
+    for (final (radius, alpha) in [
+      (sunSize * 2.6, .10),
+      (sunSize * 1.9, .16),
+      (sunSize * 1.35, .24),
+      (sunSize * .95, .30),
+    ]) {
+      canvas.drawCircle(
+          center,
+          radius,
+          Paint()
+            ..shader = RadialGradient(colors: [
+              const Color(0xFFFFC24D).withValues(alpha: alpha * dawn),
+              Colors.transparent,
+            ]).createShader(Rect.fromCircle(center: center, radius: radius)));
+    }
+    // Faint god rays.
+    final rayPaint = Paint()
+      ..color = const Color(0xFFFFD98A).withValues(alpha: .05 * dawn)
+      ..strokeWidth = sunSize * .05
+      ..strokeCap = StrokeCap.round
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18);
+    for (var i = 0; i < 12; i++) {
+      final a = i * 3.141592653589793 / 6 + .26;
+      canvas.drawLine(
+          center + Offset.fromDirection(a, sunSize * .55),
+          center + Offset.fromDirection(a, sunSize * 1.7),
+          rayPaint);
+    }
+    // Subtle anamorphic horizontal flare streak.
+    final streak = Rect.fromCenter(
+        center: center, width: size.width * .92, height: sunSize * .16);
+    canvas.drawRect(
+        streak,
+        Paint()
+          ..shader = const LinearGradient(colors: [
+            Colors.transparent,
+            Color(0x66FFC24D),
+            Color(0xB3FFF3C4),
+            Color(0x66FFC24D),
+            Colors.transparent,
+          ], stops: [0, .32, .5, .68, 1])
+              .createShader(streak)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14));
+    // Small secondary flare ghosts along the diagonal, very faint.
+    for (final (t, r, alpha) in [(.35, .08, .05), (.62, .12, .035), (.85, .06, .06)]) {
+      final c = Offset.lerp(center, Offset(size.width * .82, size.height * .18), t)!;
+      canvas.drawCircle(
+          c,
+          sunSize * r,
+          Paint()
+            ..color = const Color(0xFFFFC24D).withValues(alpha: alpha * dawn)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SolarGlowPainter old) =>
+      old.dawn != dawn || old.rise != rise;
+}
+
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key});
+  OnboardingScreen({super.key});
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
@@ -120,21 +245,21 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _controller = PageController();
   int _page = 0;
-  static const _pages = [
+  static List<(IconData, String, String)> get _pages => [
     (
       Icons.wb_sunny_outlined,
-      'تتبع شمسي ذكي',
-      'منظومتك تتبع الشمس تلقائياً من الشروق للغروب، لتعظيم إنتاج الطاقة طوال اليوم.'
+      'تتبع شمسي ذكي'.tr,
+      'منظومتك تتبع الشمس تلقائياً من الشروق للغروب، لتعظيم إنتاج الطاقة طوال اليوم.'.tr
     ),
     (
       Icons.monitor_heart_outlined,
-      'مراقبة لحظية',
-      'القدرة والبطارية والرياح وزوايا الألواح، كلها في لوحة واحدة واضحة.'
+      'مراقبة لحظية'.tr,
+      'القدرة والبطارية والرياح وزوايا الألواح، كلها في لوحة واحدة واضحة.'.tr
     ),
     (
       Icons.shield_outlined,
-      'حماية وتحكم آمن',
-      'أوضاع حماية الرياح والتنظيف والليل، مع سجل أوامر وتنبيهات فورية.'
+      'حماية وتحكم آمن'.tr,
+      'أوضاع حماية الرياح والتنظيف والليل، مع سجل أوامر وتنبيهات فورية.'.tr
     ),
   ];
 
@@ -181,13 +306,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(children: [
-                      const BrandWordmark(onDark: true),
+                      Flexible(
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: BrandWordmark(onDark: true))),
                       const Spacer(),
+                      const LanguageThemeToggle(onDark: true),
                       TextButton(
                         onPressed: _finish,
                         style:
                             TextButton.styleFrom(foregroundColor: Colors.white),
-                        child: const Text('تخطي'),
+                        child: Text('تخطي'.tr),
                       ),
                     ]),
                     const Spacer(),
@@ -205,7 +335,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 gradient: AppColors.orangeGradient,
                                 borderRadius: BorderRadius.circular(999),
                               ),
-                              child: const Text('حركة ذكية.. وطاقة مستمرة',
+                              child: Text('حركة ذكية.. وطاقة مستمرة'.tr,
                                   style: TextStyle(
                                       color: AppColors.navy,
                                       fontWeight: FontWeight.w800,
@@ -282,7 +412,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 icon: Icon(last
                                     ? Icons.rocket_launch_outlined
                                     : Icons.arrow_forward),
-                                label: Text(last ? 'ابدأ الآن' : 'التالي',
+                                label: Text(last ? 'ابدأ الآن'.tr : 'التالي'.tr,
                                     style: const TextStyle(
                                         fontSize: 18,
                                         fontWeight: FontWeight.w800)),
@@ -335,10 +465,13 @@ class _AuthShell extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: LanguageThemeToggle()),
               if (!wide) ...[
                 const Center(child: BrandLogo(size: 76)),
                 const SizedBox(height: 16),
-                const Text('عين الشمس',
+                Text('عين الشمس'.tr,
                     textAlign: TextAlign.center,
                     style:
                         TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
@@ -350,7 +483,7 @@ class _AuthShell extends StatelessWidget {
                   child: TextButton.icon(
                     onPressed: onBack,
                     icon: const Icon(Icons.arrow_back, size: 18),
-                    label: const Text('رجوع لتسجيل الدخول'),
+                    label: Text('رجوع لتسجيل الدخول'.tr),
                   ),
                 ),
               Text(title, style: Theme.of(context).textTheme.headlineSmall),
@@ -362,10 +495,10 @@ class _AuthShell extends StatelessWidget {
                       ?.copyWith(color: context.mutedColor)),
               if (!context.watch<AppState>().cloudReady) ...[
                 const SizedBox(height: 18),
-                const InfoBanner(
-                  title: 'Firebase غير مربوط في هذه النسخة',
+                InfoBanner(
+                  title: 'Firebase غير مربوط في هذه النسخة'.tr,
                   message:
-                      'تأكيد البريد واستعادة كلمة المرور يعملان فور ربط Firebase. يمكنك استكشاف الوضع التجريبي (محاكاة موسومة) من شاشة الدخول.',
+                      'تأكيد البريد واستعادة كلمة المرور يعملان فور ربط Firebase. يمكنك استكشاف الوضع التجريبي (محاكاة موسومة) من شاشة الدخول.'.tr,
                   icon: Icons.cloud_off_outlined,
                   color: AppColors.info,
                 ),
@@ -421,22 +554,22 @@ class _BrandPanel extends StatelessWidget {
               children: [
                 const BrandWordmark(onDark: true),
                 const Spacer(),
-                const Text('طاقة الشمس،\nتحت سيطرتك الكاملة',
+                Text('طاقة الشمس،\nتحت سيطرتك الكاملة'.tr,
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 40,
                         fontWeight: FontWeight.w800,
                         height: 1.3)),
-                const SizedBox(height: 16),
-                const Text(
-                    'تتبع ذكي، مراقبة لحظية، وحماية تلقائية لمنظومتك الشمسية من أي مكان.',
+                SizedBox(height: 16),
+                Text(
+                    'تتبع ذكي، مراقبة لحظية، وحماية تلقائية لمنظومتك الشمسية من أي مكان.'.tr,
                     style: TextStyle(
                         color: Colors.white70, fontSize: 16, height: 1.7)),
-                const SizedBox(height: 28),
-                for (final (icon, text) in const [
-                  (Icons.wb_sunny_outlined, 'تتبع تلقائي من الشروق للغروب'),
-                  (Icons.monitor_heart_outlined, 'قراءات حية وتنبيهات فورية'),
-                  (Icons.shield_outlined, 'حماية رياح وتنظيف ووضع ليلي'),
+                SizedBox(height: 28),
+                for (final (icon, text) in [
+                  (Icons.wb_sunny_outlined, 'تتبع تلقائي من الشروق للغروب'.tr),
+                  (Icons.monitor_heart_outlined, 'قراءات حية وتنبيهات فورية'.tr),
+                  (Icons.shield_outlined, 'حماية رياح وتنظيف ووضع ليلي'.tr),
                 ])
                   Padding(
                     padding: const EdgeInsets.only(bottom: 14),
@@ -471,11 +604,11 @@ class _BrandPanel extends StatelessWidget {
 String? _emailValidator(String? v) {
   final value = (v ?? '').trim();
   final ok = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
-  return ok ? null : 'أدخل بريداً إلكترونياً صحيحاً';
+  return ok ? null : 'أدخل بريداً إلكترونياً صحيحاً'.tr;
 }
 
 String? _passwordValidator(String? v) =>
-    (v == null || v.length < 8) ? 'كلمة المرور 8 أحرف على الأقل' : null;
+    (v == null || v.length < 8) ? 'كلمة المرور 8 أحرف على الأقل'.tr : null;
 
 class _BusyButton extends StatelessWidget {
   const _BusyButton(
@@ -536,9 +669,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) => _AuthShell(
-        title: 'مرحباً بعودتك',
+        title: 'مرحباً بعودتك'.tr,
         subtitle:
-            'سجل الدخول لمراقبة منظومتك والتحكم بها. تأكيد البريد إلزامي قبل الدخول.',
+            'سجل الدخول لمراقبة منظومتك والتحكم بها. تأكيد البريد إلزامي قبل الدخول.'.tr,
         child: Form(
           key: _form,
           child:
@@ -549,8 +682,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
                 textDirection: TextDirection.ltr,
-                decoration: const InputDecoration(
-                    labelText: 'البريد الإلكتروني',
+                decoration: InputDecoration(
+                    labelText: 'البريد الإلكتروني'.tr,
                     hintText: 'name@example.com',
                     prefixIcon: Icon(Icons.email_outlined))),
             const SizedBox(height: 16),
@@ -560,7 +693,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 obscureText: _obscure,
                 autofillHints: const [AutofillHints.password],
                 decoration: InputDecoration(
-                    labelText: 'كلمة المرور',
+                    labelText: 'كلمة المرور'.tr,
                     prefixIcon: const Icon(Icons.lock_outlined),
                     suffixIcon: IconButton(
                         icon: Icon(_obscure
@@ -572,15 +705,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
                     onPressed: widget.onForgot,
-                    child: const Text('نسيت كلمة المرور؟'))),
+                    child: Text('نسيت كلمة المرور؟'.tr))),
             const SizedBox(height: 8),
-            _BusyButton(label: 'تسجيل الدخول', busy: _busy, onPressed: _submit),
+            _BusyButton(label: 'تسجيل الدخول'.tr, busy: _busy, onPressed: _submit),
             const SizedBox(height: 20),
             Row(children: [
               const Expanded(child: Divider()),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text('أو', style: TextStyle(color: context.mutedColor)),
+                child: Text('أو'.tr, style: TextStyle(color: context.mutedColor)),
               ),
               const Expanded(child: Divider()),
             ]),
@@ -588,12 +721,12 @@ class _LoginScreenState extends State<LoginScreen> {
             OutlinedButton.icon(
               onPressed: () => context.read<AppState>().enterDemo(),
               icon: const Icon(Icons.science_outlined),
-              label: const Text('استكشاف الوضع التجريبي (محاكاة)'),
+              label: Text('استكشاف الوضع التجريبي (محاكاة)'.tr),
             ),
             const SizedBox(height: 8),
             TextButton(
                 onPressed: widget.onRegister,
-                child: const Text('ليس لديك حساب؟ أنشئ حساباً جديداً')),
+                child: Text('ليس لديك حساب؟ أنشئ حساباً جديداً'.tr)),
           ]),
         ),
       );
@@ -639,8 +772,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) => _AuthShell(
-        title: 'إنشاء حساب جديد',
-        subtitle: 'سنرسل رابط تأكيد إلى بريدك، ولن تتمكن من الدخول قبل تأكيده.',
+        title: 'إنشاء حساب جديد'.tr,
+        subtitle: 'سنرسل رابط تأكيد إلى بريدك، ولن تتمكن من الدخول قبل تأكيده.'.tr,
         onBack: widget.onLogin,
         child: Form(
           key: _form,
@@ -649,11 +782,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
             TextFormField(
                 controller: _name,
                 validator: (v) => (v == null || v.trim().length < 3)
-                    ? 'أدخل الاسم الكامل'
+                    ? 'أدخل الاسم الكامل'.tr
                     : null,
                 autofillHints: const [AutofillHints.name],
-                decoration: const InputDecoration(
-                    labelText: 'الاسم الكامل',
+                decoration: InputDecoration(
+                    labelText: 'الاسم الكامل'.tr,
                     prefixIcon: Icon(Icons.person_outlined))),
             const SizedBox(height: 16),
             TextFormField(
@@ -662,8 +795,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
                 textDirection: TextDirection.ltr,
-                decoration: const InputDecoration(
-                    labelText: 'البريد الإلكتروني',
+                decoration: InputDecoration(
+                    labelText: 'البريد الإلكتروني'.tr,
                     hintText: 'name@example.com',
                     prefixIcon: Icon(Icons.email_outlined))),
             const SizedBox(height: 16),
@@ -671,8 +804,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 controller: _phone,
                 keyboardType: TextInputType.phone,
                 autofillHints: const [AutofillHints.telephoneNumber],
-                decoration: const InputDecoration(
-                    labelText: 'رقم الهاتف',
+                decoration: InputDecoration(
+                    labelText: 'رقم الهاتف'.tr,
                     prefixIcon: Icon(Icons.phone_outlined))),
             const SizedBox(height: 16),
             TextFormField(
@@ -680,8 +813,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 validator: _passwordValidator,
                 obscureText: _obscure,
                 decoration: InputDecoration(
-                    labelText: 'كلمة المرور',
-                    helperText: '8 أحرف على الأقل',
+                    labelText: 'كلمة المرور'.tr,
+                    helperText: '8 أحرف على الأقل'.tr,
                     prefixIcon: const Icon(Icons.lock_outlined),
                     suffixIcon: IconButton(
                         icon: Icon(_obscure
@@ -694,19 +827,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 controller: _confirm,
                 obscureText: _obscure,
                 validator: (v) =>
-                    v != _password.text ? 'كلمتا المرور غير متطابقتين' : null,
-                decoration: const InputDecoration(
-                    labelText: 'تأكيد كلمة المرور',
+                    v != _password.text ? 'كلمتا المرور غير متطابقتين'.tr : null,
+                decoration: InputDecoration(
+                    labelText: 'تأكيد كلمة المرور'.tr,
                     prefixIcon: Icon(Icons.lock_reset_outlined))),
             const SizedBox(height: 24),
             _BusyButton(
-                label: 'إنشاء الحساب وإرسال رابط التأكيد',
+                label: 'إنشاء الحساب وإرسال رابط التأكيد'.tr,
                 busy: _busy,
                 onPressed: _submit),
             const SizedBox(height: 8),
             TextButton(
                 onPressed: widget.onLogin,
-                child: const Text('لديك حساب؟ سجل الدخول')),
+                child: Text('لديك حساب؟ سجل الدخول'.tr)),
           ]),
         ),
       );
@@ -745,9 +878,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     final state = context.watch<AppState>();
     final email = state.pendingVerificationEmail ?? '';
     return _AuthShell(
-      title: 'أكّد بريدك الإلكتروني',
+      title: 'أكّد بريدك الإلكتروني'.tr,
       subtitle:
-          'أرسلنا رابط تأكيد إلى بريدك. الدخول ممنوع قبل التأكيد حمايةً لحسابك ومنظومتك.',
+          'أرسلنا رابط تأكيد إلى بريدك. الدخول ممنوع قبل التأكيد حمايةً لحسابك ومنظومتك.'.tr,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         AppCard(
           padding: const EdgeInsets.all(24),
@@ -772,7 +905,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                     const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 8),
             Text(
-                'افتح الرسالة واضغط رابط التأكيد، ثم ارجع هنا واضغط «تم التأكيد». تحقق من مجلد الرسائل غير المرغوبة إن لم تجدها.',
+                'افتح الرسالة واضغط رابط التأكيد، ثم ارجع هنا واضغط «تم التأكيد». تحقق من مجلد الرسائل غير المرغوبة إن لم تجدها.'.tr,
                 textAlign: TextAlign.center,
                 style: Theme.of(context)
                     .textTheme
@@ -782,7 +915,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
         ),
         const SizedBox(height: 20),
         _BusyButton(
-          label: 'تم التأكيد، أكمل الدخول',
+          label: 'تم التأكيد، أكمل الدخول'.tr,
           busy: _busy,
           onPressed: () async {
             setState(() => _busy = true);
@@ -802,15 +935,15 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                   if (!context.mounted) return;
                   if (error == null) {
                     _startCooldown();
-                    showAppSnack(context, 'تمت إعادة إرسال رابط التأكيد.');
+                    showAppSnack(context, 'تمت إعادة إرسال رابط التأكيد.'.tr);
                   } else {
                     showAppSnack(context, error, error: true);
                   }
                 },
           icon: const Icon(Icons.send_outlined),
           label: Text(_cooldown > 0
-              ? 'إعادة الإرسال بعد $_cooldown ثانية'
-              : 'إعادة إرسال رابط التأكيد'),
+              ? 'إعادة الإرسال بعد $_cooldown ثانية'.tr
+              : 'إعادة إرسال رابط التأكيد'.tr),
         ),
         const SizedBox(height: 8),
         TextButton(
@@ -818,7 +951,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
             await context.read<AppState>().cancelVerification();
             widget.onBack();
           },
-          child: const Text('استخدام حساب آخر'),
+          child: Text('استخدام حساب آخر'.tr),
         ),
       ]),
     );
@@ -873,9 +1006,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) => _AuthShell(
-        title: 'استعادة كلمة المرور',
+        title: 'استعادة كلمة المرور'.tr,
         subtitle:
-            'أدخل بريدك المسجل وسنرسل لك رابطاً آمناً لتعيين كلمة مرور جديدة.',
+            'أدخل بريدك المسجل وسنرسل لك رابطاً آمناً لتعيين كلمة مرور جديدة.'.tr,
         onBack: widget.onBack,
         child: _sent
             ? Column(
@@ -893,12 +1026,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             size: 42, color: AppColors.success),
                       ),
                       const SizedBox(height: 16),
-                      const Text('تم إرسال رابط الاستعادة',
+                      Text('تم إرسال رابط الاستعادة'.tr,
                           style: TextStyle(
                               fontWeight: FontWeight.w800, fontSize: 17)),
                       const SizedBox(height: 8),
                       Text(
-                          'إذا كان ${_email.text.trim()} مسجلاً لدينا، ستصلك رسالة فيها رابط تعيين كلمة مرور جديدة. تحقق من مجلد الرسائل غير المرغوبة أيضاً.',
+                          'إذا كان ${_email.text.trim()} مسجلاً لدينا، ستصلك رسالة فيها رابط تعيين كلمة مرور جديدة. تحقق من مجلد الرسائل غير المرغوبة أيضاً.'.tr,
                           textAlign: TextAlign.center,
                           style: Theme.of(context)
                               .textTheme
@@ -909,14 +1042,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   const SizedBox(height: 20),
                   FilledButton(
                       onPressed: widget.onBack,
-                      child: const Text('رجوع لتسجيل الدخول')),
+                      child: Text('رجوع لتسجيل الدخول'.tr)),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: _cooldown > 0 ? null : _submit,
                     icon: const Icon(Icons.send_outlined),
                     label: Text(_cooldown > 0
-                        ? 'إعادة الإرسال بعد $_cooldown ثانية'
-                        : 'لم يصلني الرابط، أعد الإرسال'),
+                        ? 'إعادة الإرسال بعد $_cooldown ثانية'.tr
+                        : 'لم يصلني الرابط، أعد الإرسال'.tr),
                   ),
                 ],
               )
@@ -931,19 +1064,19 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           keyboardType: TextInputType.emailAddress,
                           autofillHints: const [AutofillHints.email],
                           textDirection: TextDirection.ltr,
-                          decoration: const InputDecoration(
-                              labelText: 'البريد الإلكتروني',
+                          decoration: InputDecoration(
+                              labelText: 'البريد الإلكتروني'.tr,
                               hintText: 'name@example.com',
                               prefixIcon: Icon(Icons.email_outlined))),
                       const SizedBox(height: 24),
                       _BusyButton(
-                          label: 'إرسال رابط الاستعادة',
+                          label: 'إرسال رابط الاستعادة'.tr,
                           busy: _busy,
                           onPressed: _submit),
                       const SizedBox(height: 8),
                       TextButton(
                           onPressed: widget.onBack,
-                          child: const Text('تذكرت كلمة المرور؟ سجل الدخول')),
+                          child: Text('تذكرت كلمة المرور؟ سجل الدخول'.tr)),
                     ]),
               ),
       );

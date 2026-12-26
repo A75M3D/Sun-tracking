@@ -9,11 +9,12 @@ import '../../core/widgets/responsive.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
 import '../dashboard/dashboard_screen.dart' show fmt;
+import '../../core/l10n.dart';
 
 /// Full admin console. Real Firestore data for verified admins;
 /// clearly-labelled simulation inside a demo session. Never mixed.
 class AdminScreen extends StatefulWidget {
-  const AdminScreen({super.key, this.initialTab = 0});
+  AdminScreen({super.key, this.initialTab = 0});
   final int initialTab;
   @override
   State<AdminScreen> createState() => _AdminScreenState();
@@ -21,15 +22,15 @@ class AdminScreen extends StatefulWidget {
 
 class _AdminScreenState extends State<AdminScreen> {
   late int _tab = widget.initialTab;
-  static const _tabs = [
-    (Icons.dashboard_outlined, 'نظرة عامة'),
-    (Icons.people_outline, 'المستخدمون'),
-    (Icons.solar_power_outlined, 'الأجهزة'),
-    (Icons.precision_manufacturing_outlined, 'الأوامر'),
-    (Icons.notifications_outlined, 'التنبيهات'),
-    (Icons.bar_chart_outlined, 'الإحصائيات'),
-    (Icons.settings_outlined, 'الإعدادات'),
-    (Icons.history_outlined, 'سجل النشاط'),
+  static List<(IconData, String)> get _tabs => [
+    (Icons.dashboard_outlined, 'نظرة عامة'.tr),
+    (Icons.people_outline, 'المستخدمون'.tr),
+    (Icons.solar_power_outlined, 'الأجهزة'.tr),
+    (Icons.precision_manufacturing_outlined, 'الأوامر'.tr),
+    (Icons.notifications_outlined, 'التنبيهات'.tr),
+    (Icons.bar_chart_outlined, 'الإحصائيات'.tr),
+    (Icons.settings_outlined, 'الإعدادات'.tr),
+    (Icons.history_outlined, 'سجل النشاط'.tr),
   ];
 
   @override
@@ -43,10 +44,10 @@ class _AdminScreenState extends State<AdminScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     if (!state.isAdmin) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.lock_outline,
-        title: 'منطقة الأدمن فقط',
-        message: 'هذه اللوحة متاحة لحسابات الإدارة المؤكدة البريد فقط.',
+        title: 'منطقة الأدمن فقط'.tr,
+        message: 'هذه اللوحة متاحة لحسابات الإدارة المؤكدة البريد فقط.'.tr,
       );
     }
     final desktop = Responsive.isDesktop(context);
@@ -66,30 +67,30 @@ class _AdminScreenState extends State<AdminScreen> {
         child: Column(children: [
           PageHeader(
             eyebrow: 'ATTILA Admin',
-            title: 'لوحة تحكم الأدمن',
+            title: 'لوحة تحكم الأدمن'.tr,
             subtitle: state.adminSimulated
-                ? 'وضع محاكاة موسوم — البيانات ليست حقيقية.'
-                : 'مراقبة المنصة وإدارتها من بيانات Firestore الحقيقية.',
+                ? 'وضع محاكاة موسوم — البيانات ليست حقيقية.'.tr
+                : 'مراقبة المنصة وإدارتها من بيانات Firestore الحقيقية.'.tr,
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               StatusPill(
-                label: state.adminSimulated ? 'محاكاة' : 'بيانات حقيقية',
+                label: state.adminSimulated ? 'محاكاة'.tr : 'بيانات حقيقية'.tr,
                 color: state.adminSimulated
                     ? AppColors.primaryDark
                     : AppColors.success,
               ),
               const SizedBox(width: 8),
               IconButton(
-                tooltip: 'تحديث',
+                tooltip: 'تحديث'.tr,
                 onPressed: () => state.loadAdmin(force: true),
                 icon: const Icon(Icons.refresh_outlined),
               ),
             ]),
           ),
           if (state.adminSimulated)
-            const InfoBanner(
-              title: 'بيانات محاكاة',
+            InfoBanner(
+              title: 'بيانات محاكاة'.tr,
               message:
-                  'أنت داخل جلسة تجريبية؛ كل ما هنا عيّنة موسومة لعرض اللوحة، ولا يمثل مستخدمين أو أجهزة حقيقية.',
+                  'أنت داخل جلسة تجريبية؛ كل ما هنا عيّنة موسومة لعرض اللوحة، ولا يمثل مستخدمين أو أجهزة حقيقية.'.tr,
             ),
         ]),
       ),
@@ -156,7 +157,7 @@ class _AdminBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.adminLoading && !state.adminLoaded) {
-      return const LoadingState(message: 'جارٍ تحميل بيانات المنصة…');
+      return LoadingState(message: 'جارٍ تحميل بيانات المنصة…'.tr);
     }
     if (state.adminError != null) {
       return ErrorState(
@@ -172,23 +173,23 @@ class _AdminBody extends StatelessWidget {
 
 List<Widget> _kpis(AppState s) => [
       MetricCard(
-          title: 'المستخدمون',
+          title: 'المستخدمون'.tr,
           value: '${s.adminUsers.length}',
           icon: Icons.people_outline,
-          caption: '${s.adminUsers.where((u) => u.emailVerified).length} مؤكد'),
+          caption: '${s.adminUsers.where((u) => u.emailVerified).length} مؤكد'.tr),
       MetricCard(
-          title: 'الأجهزة',
+          title: 'الأجهزة'.tr,
           value: '${s.adminDevices.length}',
           icon: Icons.solar_power_outlined,
-          caption: '${s.adminDevices.where((d) => d.connected).length} متصل',
+          caption: '${s.adminDevices.where((d) => d.connected).length} متصل'.tr,
           color: AppColors.success),
       MetricCard(
-          title: 'الأوامر',
+          title: 'الأوامر'.tr,
           value: '${s.adminCommands.length}',
           icon: Icons.precision_manufacturing_outlined,
           color: AppColors.info),
       MetricCard(
-          title: 'تنبيهات نشطة',
+          title: 'تنبيهات نشطة'.tr,
           value: '${s.adminAlerts.where((a) => a.status == 'active').length}',
           icon: Icons.notifications_outlined,
           color: AppColors.danger),
@@ -207,41 +208,41 @@ class _Overview extends StatelessWidget {
               minTileWidth: 210,
               tileHeight: 150,
               children: _kpis(state)),
-          const SectionTitle('حالة المنصة'),
+          SectionTitle('حالة المنصة'.tr),
           AppCard(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             child: Column(children: [
               InfoRow(
                   icon: Icons.cloud_outlined,
                   label: 'Firebase',
-                  value: state.cloudReady ? 'مربوط' : 'غير مربوط',
+                  value: state.cloudReady ? 'مربوط'.tr : 'غير مربوط'.tr,
                   valueColor: state.cloudReady
                       ? AppColors.success
                       : AppColors.primaryDark),
               const Divider(),
               InfoRow(
                   icon: Icons.mark_email_read_outlined,
-                  label: 'حسابات بانتظار تأكيد البريد',
+                  label: 'حسابات بانتظار تأكيد البريد'.tr,
                   value:
                       '${state.adminUsers.where((u) => !u.emailVerified).length}'),
               const Divider(),
               InfoRow(
                   icon: Icons.power_outlined,
-                  label: 'وضع الصيانة',
+                  label: 'وضع الصيانة'.tr,
                   value: state.adminSettings['maintenanceMode'] == true
-                      ? 'مفعّل'
-                      : 'غير مفعّل'),
+                      ? 'مفعّل'.tr
+                      : 'غير مفعّل'.tr),
               const Divider(),
               InfoRow(
                   icon: Icons.bolt_outlined,
-                  label: 'قدرة الأجهزة الكلية',
+                  label: 'قدرة الأجهزة الكلية'.tr,
                   value:
                       '${fmt(state.adminDevices.fold(0.0, (a, d) => a + d.totalCapacityKw), 2)} kWp'),
             ]),
           ),
-          const SectionTitle('أحدث النشاط'),
+          SectionTitle('أحدث النشاط'.tr),
           if (state.adminActivity.isEmpty)
-            const AppCard(child: Text('لا نشاط مسجل بعد.'))
+            AppCard(child: Text('لا نشاط مسجل بعد.'.tr))
           else
             AppCard(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
@@ -255,15 +256,15 @@ class _Overview extends StatelessWidget {
             FilledButton.icon(
                 onPressed: () => goTab(1),
                 icon: const Icon(Icons.people_outline),
-                label: const Text('إدارة المستخدمين')),
+                label: Text('إدارة المستخدمين'.tr)),
             OutlinedButton.icon(
                 onPressed: () => goTab(2),
                 icon: const Icon(Icons.solar_power_outlined),
-                label: const Text('الأجهزة')),
+                label: Text('الأجهزة'.tr)),
             OutlinedButton.icon(
                 onPressed: () => goTab(7),
                 icon: const Icon(Icons.history_outlined),
-                label: const Text('سجل النشاط')),
+                label: Text('سجل النشاط'.tr)),
           ]),
         ],
       );
@@ -290,14 +291,14 @@ class _UsersState extends State<_Users> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       TextField(
         onChanged: (v) => setState(() => _query = v),
-        decoration: const InputDecoration(
-          labelText: 'بحث بالاسم أو البريد أو الهاتف',
+        decoration: InputDecoration(
+          labelText: 'بحث بالاسم أو البريد أو الهاتف'.tr,
           prefixIcon: Icon(Icons.search_outlined),
         ),
       ),
       const SizedBox(height: 16),
       if (users.isEmpty)
-        const AppCard(child: Text('لا مستخدمين مطابقين.'))
+        AppCard(child: Text('لا مستخدمين مطابقين.'.tr))
       else
         for (final u in users) ...[
           AppCard(
@@ -309,7 +310,7 @@ class _UsersState extends State<_Users> {
                   backgroundColor: AppColors.primarySoft,
                   child: Text(
                       u.fullName.trim().isEmpty
-                          ? '؟'
+                          ? '؟'.tr
                           : u.fullName.trim().characters.first,
                       style: const TextStyle(
                           color: AppColors.primaryDark,
@@ -320,7 +321,7 @@ class _UsersState extends State<_Users> {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(u.fullName.isEmpty ? 'بدون اسم' : u.fullName,
+                        Text(u.fullName.isEmpty ? 'بدون اسم'.tr : u.fullName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.titleSmall),
@@ -333,13 +334,13 @@ class _UsersState extends State<_Users> {
                         Wrap(spacing: 6, runSpacing: 6, children: [
                           StatusPill(
                               label: u.emailVerified
-                                  ? 'بريد مؤكد'
-                                  : 'بانتظار التأكيد',
+                                  ? 'بريد مؤكد'.tr
+                                  : 'بانتظار التأكيد'.tr,
                               color: u.emailVerified
                                   ? AppColors.success
                                   : AppColors.primaryDark),
                           StatusPill(
-                              label: u.isActive ? 'نشط' : 'معطل',
+                              label: u.isActive ? 'نشط'.tr : 'معطل'.tr,
                               color: u.isActive
                                   ? AppColors.success
                                   : AppColors.danger),
@@ -357,8 +358,8 @@ class _UsersState extends State<_Users> {
                   ],
                   onChanged: (role) async {
                     if (role == null || role == u.role) return;
-                    if (!await confirmAction(context, 'تغيير الدور',
-                        'تعيين دور «${role.label}» للمستخدم ${u.email}؟')) {
+                    if (!await confirmAction(context, 'تغيير الدور'.tr,
+                        'تعيين دور «${role.label}» للمستخدم ${u.email}؟'.tr)) {
                       return;
                     }
                     final error =
@@ -374,8 +375,8 @@ class _UsersState extends State<_Users> {
                   onChanged: (v) async {
                     if (!await confirmAction(
                         context,
-                        v ? 'تفعيل الحساب' : 'تعطيل الحساب',
-                        '${v ? 'تفعيل' : 'تعطيل'} حساب ${u.email}؟',
+                        v ? 'تفعيل الحساب'.tr : 'تعطيل الحساب'.tr,
+                        '${v ? 'تفعيل'.tr : 'تعطيل'.tr} حساب ${u.email}؟',
                         danger: !v)) {
                       return;
                     }
@@ -413,7 +414,7 @@ class _Devices extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.adminDevices.isEmpty) {
-      return const AppCard(child: Text('لا أجهزة مسجلة في المنصة.'));
+      return AppCard(child: Text('لا أجهزة مسجلة في المنصة.'.tr));
     }
     return AdaptiveGrid(
       minTileWidth: 320,
@@ -432,11 +433,11 @@ class _Devices extends StatelessWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(d.deviceName,
+                        Text((d.deviceName).tr,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.titleSmall),
-                        Text('${d.serialNumber} • ${d.city}',
+                        Text('${d.serialNumber} • ${d.city.tr}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodySmall),
@@ -446,9 +447,9 @@ class _Devices extends StatelessWidget {
               ]),
               const Spacer(),
               Text(
-                  '${fmt(d.totalCapacityKw, 2)} kWp • ${d.panelCount} لوح • ${d.mode.label}',
+                  '${fmt(d.totalCapacityKw, 2)} kWp • ${d.panelCount} لوح • ${d.mode.label}'.tr,
                   style: Theme.of(context).textTheme.bodyMedium),
-              Text('المالك: ${d.ownerId}',
+              Text('المالك: ${d.ownerId}'.tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall),
@@ -465,7 +466,7 @@ class _Commands extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.adminCommands.isEmpty) {
-      return const AppCard(child: Text('لا أوامر مسجلة.'));
+      return AppCard(child: Text('لا أوامر مسجلة.'.tr));
     }
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
@@ -500,7 +501,7 @@ class _Commands extends StatelessWidget {
               ),
               StatusPill(
                 label: state.adminCommands[i].simulated
-                    ? 'محاكاة'
+                    ? 'محاكاة'.tr
                     : state.adminCommands[i].status,
                 color: state.adminCommands[i].simulated
                     ? AppColors.primaryDark
@@ -520,7 +521,7 @@ class _Alerts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.adminAlerts.isEmpty) {
-      return const AppCard(child: Text('لا تنبيهات في المنصة.'));
+      return AppCard(child: Text('لا تنبيهات في المنصة.'.tr));
     }
     return Column(children: [
       for (final a in state.adminAlerts) ...[
@@ -548,7 +549,7 @@ class _Alerts extends StatelessWidget {
                   ]),
             ),
             StatusPill(
-                label: a.status == 'active' ? 'نشط' : a.status,
+                label: a.status == 'active' ? 'نشط'.tr : a.status,
                 color: a.status == 'active'
                     ? AppColors.danger
                     : AppColors.success),
@@ -576,7 +577,7 @@ class _Stats extends StatelessWidget {
           minTileWidth: 210,
           tileHeight: 150,
           children: _kpis(state)),
-      const SectionTitle('المستخدمون حسب الدور'),
+      SectionTitle('المستخدمون حسب الدور'.tr),
       AppCard(
         padding: const EdgeInsets.all(20),
         child: SizedBox(
@@ -637,27 +638,27 @@ class _Stats extends StatelessWidget {
           )),
         ),
       ),
-      const SectionTitle('ملخص'),
+      SectionTitle('ملخص'.tr),
       AppCard(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: Column(children: [
           InfoRow(
               icon: Icons.mark_email_read_outlined,
-              label: 'نسبة البريد المؤكد',
+              label: 'نسبة البريد المؤكد'.tr,
               value: state.adminUsers.isEmpty
                   ? '—'
                   : '${(state.adminUsers.where((u) => u.emailVerified).length / state.adminUsers.length * 100).toStringAsFixed(0)}%'),
           const Divider(),
           InfoRow(
               icon: Icons.solar_power_outlined,
-              label: 'نسبة الأجهزة المتصلة',
+              label: 'نسبة الأجهزة المتصلة'.tr,
               value: state.adminDevices.isEmpty
                   ? '—'
                   : '${(state.adminDevices.where((d) => d.connected).length / state.adminDevices.length * 100).toStringAsFixed(0)}%'),
           const Divider(),
           InfoRow(
               icon: Icons.bolt_outlined,
-              label: 'القدرة الكلية',
+              label: 'القدرة الكلية'.tr,
               value:
                   '${fmt(state.adminDevices.fold(0.0, (a, d) => a + d.totalCapacityKw), 2)} kWp'),
         ]),
@@ -678,14 +679,14 @@ class _AdminSettings extends StatelessWidget {
             child: Column(children: [
               _SettingSwitch(
                 icon: Icons.build_outlined,
-                title: 'وضع الصيانة',
-                subtitle: 'إظهار تنبيه صيانة لمستخدمي المنصة',
+                title: 'وضع الصيانة'.tr,
+                subtitle: 'إظهار تنبيه صيانة لمستخدمي المنصة'.tr,
                 value: state.adminSettings['maintenanceMode'] == true,
                 onChanged: (v) async {
                   final error =
                       await state.adminSaveSettings({'maintenanceMode': v});
                   if (context.mounted) {
-                    showAppSnack(context, error ?? 'تم حفظ الإعدادات',
+                    showAppSnack(context, error ?? 'تم حفظ الإعدادات'.tr,
                         error: error != null);
                   }
                 },
@@ -693,13 +694,13 @@ class _AdminSettings extends StatelessWidget {
               const Divider(height: 32),
               _SettingSwitch(
                 icon: Icons.science_outlined,
-                title: 'السماح بوضع Demo',
-                subtitle: 'استكشاف محاكاة موسومة دون حساب',
+                title: 'السماح بوضع Demo'.tr,
+                subtitle: 'استكشاف محاكاة موسومة دون حساب'.tr,
                 value: state.adminSettings['demoMode'] != false,
                 onChanged: (v) async {
                   final error = await state.adminSaveSettings({'demoMode': v});
                   if (context.mounted) {
-                    showAppSnack(context, error ?? 'تم حفظ الإعدادات',
+                    showAppSnack(context, error ?? 'تم حفظ الإعدادات'.tr,
                         error: error != null);
                   }
                 },
@@ -707,10 +708,10 @@ class _AdminSettings extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 16),
-          const InfoBanner(
-            title: 'صلاحيات الأدمن',
+          InfoBanner(
+            title: 'صلاحيات الأدمن'.tr,
             message:
-                'تغيير الأدوار والتفعيل والتعطيل يتم عبر Firestore ويخضع لقواعد الأمان email_verified وrole=admin. حذف حسابات Firebase Auth نهائياً يحتاج Admin SDK من الخادم.',
+                'تغيير الأدوار والتفعيل والتعطيل يتم عبر Firestore ويخضع لقواعد الأمان email_verified وrole=admin. حذف حسابات Firebase Auth نهائياً يحتاج Admin SDK من الخادم.'.tr,
             icon: Icons.admin_panel_settings_outlined,
             color: AppColors.info,
           ),
@@ -751,7 +752,7 @@ class _Activity extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.adminActivity.isEmpty) {
-      return const AppCard(child: Text('لا نشاط مسجل بعد.'));
+      return AppCard(child: Text('لا نشاط مسجل بعد.'.tr));
     }
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
@@ -774,10 +775,10 @@ class _ActivityRow extends StatelessWidget {
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(entry.action, style: Theme.of(context).textTheme.titleSmall),
-              Text(entry.details, style: Theme.of(context).textTheme.bodySmall),
+              Text(entry.action.tr, style: Theme.of(context).textTheme.titleSmall),
+              Text(entry.details.tr, style: Theme.of(context).textTheme.bodySmall),
               Text(
-                  '${entry.actorEmail} • ${DateFormat('yyyy-MM-dd HH:mm').format(entry.createdAt)}${entry.simulated ? ' • محاكاة' : ''}',
+                  '${entry.actorEmail} • ${DateFormat('yyyy-MM-dd HH:mm').format(entry.createdAt)}${entry.simulated ? ' • محاكاة'.tr : ''}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall),

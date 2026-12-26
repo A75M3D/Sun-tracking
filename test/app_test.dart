@@ -116,7 +116,7 @@ void main() {
     expect(find.text('عين الشمس'), findsOneWidget);
     expect(Directionality.of(tester.element(find.text('عين الشمس'))),
         TextDirection.rtl);
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 4));
     await tester.pumpWidget(const SizedBox());
     state.dispose();
   });

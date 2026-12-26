@@ -41,6 +41,39 @@
       if (el) { el.style.opacity = '0'; setTimeout(function(){ el.remove(); }, 450); }
     });
   </script>
+  <script>
+    // Icon fonts are embedded locally (base64) so the app never depends on a
+    // CDN or on binary files the publish route cannot carry. The build
+    // script (tool/publish_web.py) replaces the placeholders below with the
+    // tree-shaken fonts from the current build.
+    (function () {
+      var embedded = {
+        'assets/fonts/MaterialIcons-Regular.otf': '__MATERIAL_ICONS_B64__',
+        'assets/packages/cupertino_icons/assets/CupertinoIcons.ttf': '__CUPERTINO_ICONS_B64__'
+      };
+      function bytes(b64) {
+        var bin = atob(b64), out = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+      var origFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        try {
+          var url = typeof input === 'string' ? input : input.url;
+          var path = new URL(url, document.baseURI).pathname;
+          for (var key in embedded) {
+            if (path.endsWith('/' + key) && embedded[key].length > 100) {
+              return Promise.resolve(new Response(bytes(embedded[key]), {
+                status: 200,
+                headers: { 'Content-Type': 'font/otf' }
+              }));
+            }
+          }
+        } catch (e) {}
+        return origFetch(input, init);
+      };
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

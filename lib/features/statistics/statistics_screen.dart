@@ -9,15 +9,16 @@ import '../../core/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/responsive.dart';
 import '../../core/widgets/widgets.dart';
+import '../../core/l10n.dart';
 
-const _days = [
-  'السبت',
-  'الأحد',
-  'الاثنين',
-  'الثلاثاء',
-  'الأربعاء',
-  'الخميس',
-  'الجمعة'
+List<String> get _days => [
+  'السبت'.tr,
+  'الأحد'.tr,
+  'الاثنين'.tr,
+  'الثلاثاء'.tr,
+  'الأربعاء'.tr,
+  'الخميس'.tr,
+  'الجمعة'.tr
 ];
 
 class StatisticsScreen extends StatelessWidget {
@@ -26,11 +27,11 @@ class StatisticsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final demo = context.watch<AppState>().demoMode;
     if (!demo) {
-      return const EmptyState(
+      return EmptyState(
           icon: Icons.bar_chart_outlined,
-          title: 'لا سجل إنتاج حقيقي بعد',
+          title: 'لا سجل إنتاج حقيقي بعد'.tr,
           message:
-              'ستظهر الرسوم هنا بعد ربط جهاز حقيقي ووصول قراءات Telemetry إلى Firestore.');
+              'ستظهر الرسوم هنا بعد ربط جهاز حقيقي ووصول قراءات Telemetry إلى Firestore.'.tr);
     }
     // Demo series only; real history comes from Firestore deviceTelemetry.
     final today = List.generate(
@@ -49,14 +50,14 @@ class StatisticsScreen extends StatelessWidget {
                 style: TextStyle(color: muted, fontSize: 10.5)),
           ),
         );
-    const noTitles = AxisTitles(sideTitles: SideTitles(showTitles: false));
+    final noTitles = AxisTitles(sideTitles: SideTitles(showTitles: false));
 
     final lineCard = _ChartCard(
-      title: 'إنتاج اليوم مقابل أمس',
-      subtitle: 'القدرة بالكيلوواط على مدار اليوم (محاكاة)',
-      legend: const [
-        (AppColors.primary, 'اليوم'),
-        (AppColors.navySoft, 'أمس'),
+      title: 'إنتاج اليوم مقابل أمس'.tr,
+      subtitle: 'القدرة بالكيلوواط على مدار اليوم (محاكاة)'.tr,
+      legend: [
+        (AppColors.primary, 'اليوم'.tr),
+        (AppColors.navySoft, 'أمس'.tr),
       ],
       height: Responsive.isPhone(context) ? 240 : 300,
       chart: LineChart(LineChartData(
@@ -135,9 +136,9 @@ class StatisticsScreen extends StatelessWidget {
 
     final maxWeek = week.reduce(max);
     final barCard = _ChartCard(
-      title: 'إنتاج الأسبوع',
-      subtitle: 'الطاقة اليومية بالكيلوواط ساعة (محاكاة)',
-      legend: const [(AppColors.primary, 'kWh / يوم')],
+      title: 'إنتاج الأسبوع'.tr,
+      subtitle: 'الطاقة اليومية بالكيلوواط ساعة (محاكاة)'.tr,
+      legend: [(AppColors.primary, 'kWh / يوم'.tr)],
       height: Responsive.isPhone(context) ? 240 : 300,
       chart: BarChart(BarChartData(
         maxY: 26,
@@ -204,38 +205,38 @@ class StatisticsScreen extends StatelessWidget {
     );
 
     return ListView(padding: Responsive.pagePadding(context), children: [
-      const PageHeader(
-        eyebrow: 'الإحصائيات',
-        title: 'أداء الإنتاج',
-        subtitle: 'تحليل إنتاج الطاقة عبر اليوم والأسبوع والشهر.',
+      PageHeader(
+        eyebrow: 'الإحصائيات'.tr,
+        title: 'أداء الإنتاج'.tr,
+        subtitle: 'تحليل إنتاج الطاقة عبر اليوم والأسبوع والشهر.'.tr,
       ),
-      const InfoBanner(
-        title: 'رسوم تجريبية (Demo)',
-        message: 'حتى ربط جهاز حقيقي وسجل Firestore.',
+      InfoBanner(
+        title: 'رسوم تجريبية (Demo)'.tr,
+        message: 'حتى ربط جهاز حقيقي وسجل Firestore.'.tr,
       ),
-      const SizedBox(height: 16),
+      SizedBox(height: 16),
       AdaptiveGrid(
         phoneColumns: 2,
         minTileWidth: 210,
         tileHeight: 150,
-        children: const [
+        children: [
           MetricCard(
-              title: 'إنتاج الشهر',
+              title: 'إنتاج الشهر'.tr,
               value: '412.6 kWh',
               icon: Icons.calendar_month_outlined),
           MetricCard(
-              title: 'أعلى إنتاج يومي',
+              title: 'أعلى إنتاج يومي'.tr,
               value: '22.3 kWh',
               icon: Icons.trending_up_outlined,
               color: AppColors.success),
           MetricCard(
-              title: 'ساعات التتبع',
-              value: '286 ساعة',
+              title: 'ساعات التتبع'.tr,
+              value: '286 ساعة'.tr,
               icon: Icons.schedule_outlined,
               color: AppColors.info),
           MetricCard(
-              title: 'مرات حماية الرياح',
-              value: '4 مرات',
+              title: 'مرات حماية الرياح'.tr,
+              value: '4 مرات'.tr,
               icon: Icons.air,
               color: AppColors.danger),
         ],
@@ -308,29 +309,29 @@ class AlertsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final alerts = context.watch<AppState>().alerts;
     if (alerts.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
           icon: Icons.check_circle_outline,
-          title: 'لا تنبيهات',
-          message: 'كل شيء يعمل بصورة طبيعية.');
+          title: 'لا تنبيهات'.tr,
+          message: 'كل شيء يعمل بصورة طبيعية.'.tr);
     }
     return ListView(
       padding: Responsive.pagePadding(context),
       children: [
-        const PageHeader(
-          eyebrow: 'التنبيهات',
-          title: 'تنبيهات المنظومة',
-          subtitle: 'أحدث الأحداث والتحذيرات من أجهزتك.',
+        PageHeader(
+          eyebrow: 'التنبيهات'.tr,
+          title: 'تنبيهات المنظومة'.tr,
+          subtitle: 'أحدث الأحداث والتحذيرات من أجهزتك.'.tr,
         ),
         for (final a in alerts) ...[
           Builder(builder: (context) {
             final (color, icon, label) = switch (a.severity) {
-              'critical' => (AppColors.danger, Icons.error_outline, 'حرج'),
+              'critical' => (AppColors.danger, Icons.error_outline, 'حرج'.tr),
               'warning' => (
                   AppColors.primaryDark,
                   Icons.warning_amber_outlined,
-                  'تحذير'
+                  'تحذير'.tr
                 ),
-              _ => (AppColors.info, Icons.info_outline, 'معلومة'),
+              _ => (AppColors.info, Icons.info_outline, 'معلومة'.tr),
             };
             return AppCard(
               padding: const EdgeInsets.all(16),

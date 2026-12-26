@@ -13,6 +13,7 @@ import 'package:mqtt_client/mqtt_server_client.dart';
 
 import '../data/models/models.dart';
 import '../firebase_options.dart';
+import '../core/l10n.dart';
 
 /// True only when real Firebase config (google-services.json / plist) exists.
 class FirebaseBootstrap {
@@ -38,28 +39,28 @@ class EmailNotVerifiedException implements Exception {
 /// Arabic, user-safe messages for Firebase Auth errors.
 String arabicAuthError(Object e) {
   if (e is EmailNotVerifiedException) {
-    return 'بريدك الإلكتروني غير مؤكد بعد. افتح رابط التأكيد المرسل إلى ${e.email} ثم سجل الدخول.';
+    return 'بريدك الإلكتروني غير مؤكد بعد. افتح رابط التأكيد المرسل إلى ${e.email} ثم سجل الدخول.'.tr;
   }
   if (e is FirebaseAuthException) {
     return switch (e.code) {
-      'invalid-email' => 'صيغة البريد الإلكتروني غير صحيحة.',
+      'invalid-email' => 'صيغة البريد الإلكتروني غير صحيحة.'.tr,
       'user-not-found' ||
       'wrong-password' ||
       'invalid-credential' =>
-        'بيانات الدخول غير صحيحة. تحقق من البريد وكلمة المرور.',
+        'بيانات الدخول غير صحيحة. تحقق من البريد وكلمة المرور.'.tr,
       'email-already-in-use' =>
-        'هذا البريد مسجل بالفعل. سجل الدخول أو استعد كلمة المرور.',
-      'weak-password' => 'كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل مع أرقام.',
-      'too-many-requests' => 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.',
+        'هذا البريد مسجل بالفعل. سجل الدخول أو استعد كلمة المرور.'.tr,
+      'weak-password' => 'كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل مع أرقام.'.tr,
+      'too-many-requests' => 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.'.tr,
       'network-request-failed' =>
-        'تعذر الاتصال بالشبكة. تحقق من الإنترنت وحاول مجدداً.',
-      'user-disabled' => 'هذا الحساب معطل. تواصل مع إدارة ATTILA.',
+        'تعذر الاتصال بالشبكة. تحقق من الإنترنت وحاول مجدداً.'.tr,
+      'user-disabled' => 'هذا الحساب معطل. تواصل مع إدارة ATTILA.'.tr,
       'requires-recent-login' =>
-        'لأسباب أمنية سجل الدخول من جديد ثم أعد المحاولة.',
-      _ => 'حدث خطأ غير متوقع (${e.code}). حاول مرة أخرى.',
+        'لأسباب أمنية سجل الدخول من جديد ثم أعد المحاولة.'.tr,
+      _ => 'حدث خطأ غير متوقع (${e.code}). حاول مرة أخرى.'.tr,
     };
   }
-  return 'حدث خطأ غير متوقع. حاول مرة أخرى.';
+  return 'حدث خطأ غير متوقع. حاول مرة أخرى.'.tr;
 }
 
 class AuthService {

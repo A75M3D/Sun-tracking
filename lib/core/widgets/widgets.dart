@@ -2,7 +2,11 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'package:provider/provider.dart';
+
+import '../app_state.dart';
 import '../theme/app_theme.dart';
+import '../l10n.dart';
 
 /// ATTILA sun mark in a navy rounded square with an orange ring.
 class BrandLogo extends StatelessWidget {
@@ -69,19 +73,19 @@ class BrandWordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Row(mainAxisSize: MainAxisSize.min, children: [
-        BrandLogo(size: compact ? 42 : 52, onDark: onDark),
+        BrandLogo(size: compact ? 38 : 52, onDark: onDark),
         const SizedBox(width: 12),
         Flexible(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('عين الشمس',
+              Text('عين الشمس'.tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                       color: onDark ? Colors.white : null,
-                      fontSize: compact ? 18 : 21,
+                      fontSize: compact ? 15.5 : 21,
                       fontWeight: FontWeight.w800,
                       height: 1.2)),
               Text('SUN TRACKING • ATTILA',
@@ -311,9 +315,9 @@ class StatusPill extends StatelessWidget {
   final IconData? icon;
   final bool onDark;
   factory StatusPill.online({bool onDark = false}) =>
-      StatusPill(label: 'متصل', color: AppColors.success, onDark: onDark);
+      StatusPill(label: 'متصل'.tr, color: AppColors.success, onDark: onDark);
   factory StatusPill.offline({bool onDark = false}) =>
-      StatusPill(label: 'غير متصل', color: AppColors.danger, onDark: onDark);
+      StatusPill(label: 'غير متصل'.tr, color: AppColors.danger, onDark: onDark);
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -437,7 +441,7 @@ class EmptyState extends StatelessWidget {
                         ?.copyWith(color: context.mutedColor)),
               ],
               if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: 20),
+                SizedBox(height: 20),
                 FilledButton(onPressed: onAction, child: Text(actionLabel!)),
               ],
             ]),
@@ -447,7 +451,7 @@ class EmptyState extends StatelessWidget {
 }
 
 class LoadingState extends StatelessWidget {
-  const LoadingState({super.key, this.message = 'جارٍ التحميل…'});
+  LoadingState({super.key, String? message}) : message = message ?? 'جارٍ التحميل…'.tr;
   final String message;
   @override
   Widget build(BuildContext context) => Center(
@@ -466,9 +470,9 @@ class ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => EmptyState(
         icon: Icons.cloud_off_outlined,
-        title: 'حدث خطأ',
+        title: 'حدث خطأ'.tr,
         message: message,
-        actionLabel: onRetry == null ? null : 'إعادة المحاولة',
+        actionLabel: onRetry == null ? null : 'إعادة المحاولة'.tr,
         onAction: onRetry,
       );
 }
@@ -507,7 +511,7 @@ class InfoRow extends StatelessWidget {
 }
 
 Future<bool> confirmAction(BuildContext context, String title, String message,
-        {String confirmLabel = 'تأكيد', bool danger = false}) async =>
+        {String? confirmLabel, bool danger = false}) async =>
     await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -519,7 +523,7 @@ Future<bool> confirmAction(BuildContext context, String title, String message,
         actions: [
           OutlinedButton(
               onPressed: () => Navigator.pop(c, false),
-              child: const Text('إلغاء')),
+              child: Text('إلغاء'.tr)),
           FilledButton(
               style: danger
                   ? FilledButton.styleFrom(
@@ -527,7 +531,7 @@ Future<bool> confirmAction(BuildContext context, String title, String message,
                       foregroundColor: Colors.white)
                   : null,
               onPressed: () => Navigator.pop(c, true),
-              child: Text(confirmLabel)),
+              child: Text(confirmLabel ?? 'تأكيد'.tr)),
         ],
       ),
     ) ??
@@ -732,4 +736,32 @@ class _PanelPainter extends CustomPainter {
       old.tilt != tilt ||
       old.elevation != elevation ||
       old.onDark != onDark;
+}
+
+
+/// Clear language (عربي/English) + dark-mode toggles, persisted in AppState.
+class LanguageThemeToggle extends StatelessWidget {
+  const LanguageThemeToggle({super.key, this.onDark = false});
+  final bool onDark;
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final fg = onDark ? Colors.white : null;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      TextButton(
+        onPressed: state.toggleLocale,
+        style: TextButton.styleFrom(foregroundColor: fg),
+        child: Text(state.isEnglish ? 'عربي' : 'English',
+            style: const TextStyle(fontWeight: FontWeight.w800)),
+      ),
+      IconButton(
+        tooltip: context.isDark ? 'Light mode' : 'الوضع الداكن'.tr,
+        color: fg,
+        icon: Icon(context.isDark
+            ? Icons.light_mode_outlined
+            : Icons.dark_mode_outlined),
+        onPressed: () => state.toggleDark(context.isDark),
+      ),
+    ]);
+  }
 }

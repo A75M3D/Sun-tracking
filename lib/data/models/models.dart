@@ -1,10 +1,11 @@
+import '../../core/l10n.dart';
 enum UserRole { customer, technician, admin }
 
 extension UserRoleX on UserRole {
   String get label => switch (this) {
-        UserRole.customer => 'عميل',
-        UserRole.technician => 'فني',
-        UserRole.admin => 'مدير',
+        UserRole.customer => 'عميل'.tr,
+        UserRole.technician => 'فني'.tr,
+        UserRole.admin => 'مدير'.tr,
       };
   bool get canControl => true;
   bool get canManageDevices => this != UserRole.customer;
@@ -72,12 +73,12 @@ enum OperatingMode {
 
 extension OperatingModeX on OperatingMode {
   String get label => switch (this) {
-        OperatingMode.automatic => 'تتبع تلقائي',
-        OperatingMode.manual => 'تحكم يدوي',
-        OperatingMode.windProtection => 'حماية الرياح',
-        OperatingMode.cleaning => 'وضع التنظيف',
-        OperatingMode.night => 'الوضع الليلي',
-        OperatingMode.stopped => 'متوقف',
+        OperatingMode.automatic => 'تتبع تلقائي'.tr,
+        OperatingMode.manual => 'تحكم يدوي'.tr,
+        OperatingMode.windProtection => 'حماية الرياح'.tr,
+        OperatingMode.cleaning => 'وضع التنظيف'.tr,
+        OperatingMode.night => 'الوضع الليلي'.tr,
+        OperatingMode.stopped => 'متوقف'.tr,
       };
 }
 
@@ -240,15 +241,15 @@ enum CommandType {
 
 extension CommandTypeX on CommandType {
   String get label => switch (this) {
-        CommandType.autoStart => 'تشغيل التتبع التلقائي',
-        CommandType.autoStop => 'إيقاف التتبع التلقائي',
-        CommandType.moveRight => 'تحريك يميناً',
-        CommandType.moveLeft => 'تحريك شمالاً',
-        CommandType.raise => 'رفع الألواح',
-        CommandType.lower => 'خفض الألواح',
-        CommandType.windProtection => 'حماية الرياح',
-        CommandType.cleaning => 'وضع التنظيف',
-        CommandType.night => 'الوضع الليلي',
+        CommandType.autoStart => 'تشغيل التتبع التلقائي'.tr,
+        CommandType.autoStop => 'إيقاف التتبع التلقائي'.tr,
+        CommandType.moveRight => 'تحريك يميناً'.tr,
+        CommandType.moveLeft => 'تحريك شمالاً'.tr,
+        CommandType.raise => 'رفع الألواح'.tr,
+        CommandType.lower => 'خفض الألواح'.tr,
+        CommandType.windProtection => 'حماية الرياح'.tr,
+        CommandType.cleaning => 'وضع التنظيف'.tr,
+        CommandType.night => 'الوضع الليلي'.tr,
       };
   bool get sensitive =>
       this == CommandType.windProtection ||

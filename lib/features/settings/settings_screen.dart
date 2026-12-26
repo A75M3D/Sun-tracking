@@ -7,6 +7,7 @@ import '../../core/widgets/responsive.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
 import '../../services/services.dart';
+import '../../core/l10n.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -29,12 +30,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return ListView(padding: Responsive.pagePadding(context), children: [
-      const PageHeader(
-        eyebrow: 'الإعدادات',
-        title: 'إعدادات التطبيق',
-        subtitle: 'المظهر، وضع المحاكاة، وروابط الاتصال بالجهاز.',
+      PageHeader(
+        eyebrow: 'الإعدادات'.tr,
+        title: 'إعدادات التطبيق'.tr,
+        subtitle: 'المظهر، وضع المحاكاة، وروابط الاتصال بالجهاز.'.tr,
       ),
-      const SectionTitle('المظهر والوضع'),
+      SectionTitle('المظهر والوضع'.tr),
       AppCard(
         padding: const EdgeInsets.all(20),
         child:
@@ -46,31 +47,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('المظهر',
+                    Text('المظهر'.tr,
                         style: Theme.of(context).textTheme.titleSmall),
-                    Text('فاتح، داكن، أو حسب نظام الجهاز',
+                    Text('فاتح، داكن، أو حسب نظام الجهاز'.tr,
                         style: Theme.of(context).textTheme.bodySmall),
                   ]),
             ),
           ]),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           SegmentedButton<ThemeMode>(
-            segments: const [
+            segments: [
               ButtonSegment(
                   value: ThemeMode.system,
                   icon: Icon(Icons.phone_android_outlined),
-                  label: Text('النظام')),
+                  label: Text('النظام'.tr)),
               ButtonSegment(
                   value: ThemeMode.light,
                   icon: Icon(Icons.light_mode_outlined),
-                  label: Text('فاتح')),
+                  label: Text('فاتح'.tr)),
               ButtonSegment(
                   value: ThemeMode.dark,
                   icon: Icon(Icons.dark_mode_outlined),
-                  label: Text('داكن')),
+                  label: Text('داكن'.tr)),
             ],
             selected: {state.themeMode},
             onSelectionChanged: (s) => state.setTheme(s.first),
+          ),
+          const SizedBox(height: 16),
+          SegmentedButton<String>(
+            segments: [
+              ButtonSegment(value: 'ar', label: Text('العربية'.tr)),
+              ButtonSegment(value: 'en', label: Text('English')),
+            ],
+            selected: {state.localeCode},
+            onSelectionChanged: (s) => state.setLocale(s.first),
           ),
           const Divider(height: 32),
           Row(children: [
@@ -80,9 +90,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('وضع Demo / المحاكاة',
+                    Text('وضع Demo / المحاكاة'.tr,
                         style: Theme.of(context).textTheme.titleSmall),
-                    Text('بيانات تجريبية موسومة عند غياب جهاز حقيقي',
+                    Text('بيانات تجريبية موسومة عند غياب جهاز حقيقي'.tr,
                         style: Theme.of(context).textTheme.bodySmall),
                   ]),
             ),
@@ -90,8 +100,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ]),
         ]),
       ),
-      const SectionTitle('الاتصال المحلي Wi-Fi',
-          subtitle: 'اتصال مباشر بصندوق تحكم ATTILA على الشبكة المحلية'),
+      SectionTitle('الاتصال المحلي Wi-Fi'.tr,
+          subtitle: 'اتصال مباشر بصندوق تحكم ATTILA على الشبكة المحلية'.tr),
       AppCard(
         padding: const EdgeInsets.all(20),
         child:
@@ -100,8 +110,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               controller: _ip,
               textDirection: TextDirection.ltr,
               keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                  labelText: 'عنوان صندوق التحكم',
+              decoration: InputDecoration(
+                  labelText: 'عنوان صندوق التحكم'.tr,
                   hintText: 'http://192.168.4.1',
                   prefixIcon: Icon(Icons.router_outlined))),
           const SizedBox(height: 14),
@@ -112,7 +122,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2.4))
                 : const Icon(Icons.wifi_find_outlined),
-            label: const Text('اختبار الاتصال المحلي'),
+            label: Text('اختبار الاتصال المحلي'.tr),
             onPressed: _testingLocal
                 ? null
                 : () async {
@@ -127,14 +137,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     showAppSnack(
                         context,
                         status == null
-                            ? 'تعذر الاتصال بالجهاز المحلي'
-                            : 'تم الاتصال بالجهاز المحلي',
+                            ? 'تعذر الاتصال بالجهاز المحلي'.tr
+                            : 'تم الاتصال بالجهاز المحلي'.tr,
                         error: status == null);
                   },
           ),
         ]),
       ),
-      const SectionTitle('الاتصال السحابي MQTT (اختياري)'),
+      SectionTitle('الاتصال السحابي MQTT (اختياري)'.tr),
       AppCard(
         padding: const EdgeInsets.all(20),
         child:
@@ -155,7 +165,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2.4))
                 : const Icon(Icons.link_outlined),
-            label: const Text('اتصال MQTT'),
+            label: Text('اتصال MQTT'.tr),
             onPressed: _testingMqtt
                 ? null
                 : () async {
@@ -168,41 +178,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     showAppSnack(
                         context,
                         ok
-                            ? 'تم اتصال MQTT'
-                            : 'تعذر اتصال MQTT — تحقق من الخادم والشهادات',
+                            ? 'تم اتصال MQTT'.tr
+                            : 'تعذر اتصال MQTT — تحقق من الخادم والشهادات'.tr,
                         error: !ok);
                   },
           ),
           const SizedBox(height: 10),
-          Text('لا تُحفظ كلمات مرور MQTT داخل التطبيق.',
+          Text('لا تُحفظ كلمات مرور MQTT داخل التطبيق.'.tr,
               style: Theme.of(context).textTheme.bodySmall),
         ]),
       ),
-      const SectionTitle('حالة الخدمات'),
+      SectionTitle('حالة الخدمات'.tr),
       AppCard(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: Column(children: [
           InfoRow(
             icon: Icons.cloud_outlined,
             label: 'Firebase',
-            value: state.cloudReady ? 'مربوط' : 'غير مربوط — وضع محلي/Demo',
+            value: state.cloudReady ? 'مربوط'.tr : 'غير مربوط — وضع محلي/Demo'.tr,
             valueColor:
                 state.cloudReady ? AppColors.success : AppColors.primaryDark,
           ),
           const Divider(),
           InfoRow(
             icon: Icons.mark_email_read_outlined,
-            label: 'تأكيد البريد',
+            label: 'تأكيد البريد'.tr,
             value: state.demoSession
-                ? 'جلسة محاكاة'
+                ? 'جلسة محاكاة'.tr
                 : (state.user?.emailVerified ?? false)
-                    ? 'مؤكد'
-                    : 'غير مؤكد',
+                    ? 'مؤكد'.tr
+                    : 'غير مؤكد'.tr,
           ),
           const Divider(),
-          const InfoRow(
+          InfoRow(
             icon: Icons.info_outline,
-            label: 'الإصدار',
+            label: 'الإصدار'.tr,
             value: 'v1.0.0',
           ),
         ]),
@@ -210,7 +220,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const SizedBox(height: 20),
       Center(
         child: Text(
-            'عين الشمس – SUN TRACKING SYSTEM\nATTILA – Engineering Industries & Smart Technologies',
+            'عين الشمس – SUN TRACKING SYSTEM\nATTILA – Engineering Industries & Smart Technologies'.tr,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall),
       ),
@@ -228,12 +238,12 @@ class ProfileScreen extends StatelessWidget {
     final user = state.user;
     final initials = (user?.fullName.trim().isNotEmpty ?? false)
         ? user!.fullName.trim().characters.first
-        : '؟';
+        : '؟'.tr;
     return ListView(padding: Responsive.pagePadding(context), children: [
-      const PageHeader(
-        eyebrow: 'الحساب',
-        title: 'الملف الشخصي',
-        subtitle: 'بيانات حسابك ودورك في المنصة.',
+      PageHeader(
+        eyebrow: 'الحساب'.tr,
+        title: 'الملف الشخصي'.tr,
+        subtitle: 'بيانات حسابك ودورك في المنصة.'.tr,
       ),
       Container(
         padding: const EdgeInsets.all(26),
@@ -259,7 +269,7 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Text(user?.fullName ?? '—',
+          Text((user?.fullName ?? '—').tr,
               textAlign: TextAlign.center,
               style: const TextStyle(
                   color: Colors.white,
@@ -277,13 +287,13 @@ class ProfileScreen extends StatelessWidget {
                 color: AppColors.primary,
                 onDark: true),
             if (state.demoSession)
-              const StatusPill(
-                  label: 'جلسة محاكاة',
+              StatusPill(
+                  label: 'جلسة محاكاة'.tr,
                   color: AppColors.primaryDark,
                   onDark: true)
             else if (user?.emailVerified ?? false)
-              const StatusPill(
-                  label: 'بريد مؤكد', color: AppColors.success, onDark: true),
+              StatusPill(
+                  label: 'بريد مؤكد'.tr, color: AppColors.success, onDark: true),
           ]),
         ]),
       ),
@@ -293,26 +303,26 @@ class ProfileScreen extends StatelessWidget {
         child: Column(children: [
           InfoRow(
               icon: Icons.phone_outlined,
-              label: 'الهاتف',
+              label: 'الهاتف'.tr,
               value: (user?.phone.isEmpty ?? true) ? '—' : user!.phone),
           const Divider(),
           InfoRow(
               icon: Icons.badge_outlined,
-              label: 'الدور',
+              label: 'الدور'.tr,
               value: user?.role.label ?? '—'),
           const Divider(),
           InfoRow(
               icon: Icons.verified_user_outlined,
-              label: 'حالة الحساب',
-              value: (user?.isActive ?? false) ? 'نشط' : 'موقوف',
+              label: 'حالة الحساب'.tr,
+              value: (user?.isActive ?? false) ? 'نشط'.tr : 'موقوف'.tr,
               valueColor: (user?.isActive ?? false)
                   ? AppColors.success
                   : AppColors.danger),
           const Divider(),
           InfoRow(
               icon: Icons.solar_power_outlined,
-              label: 'المنظومات',
-              value: '${state.devices.length} منظومة'),
+              label: 'المنظومات'.tr,
+              value: '${state.devices.length} منظومة'.tr),
         ]),
       ),
       if (state.isAdmin && onOpenAdmin != null) ...[
@@ -328,9 +338,9 @@ class ProfileScreen extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('لوحة تحكم الأدمن',
+                    Text('لوحة تحكم الأدمن'.tr,
                         style: Theme.of(context).textTheme.titleMedium),
-                    Text('مراقبة المنصة وإدارة المستخدمين والأجهزة',
+                    Text('مراقبة المنصة وإدارة المستخدمين والأجهزة'.tr,
                         style: Theme.of(context).textTheme.bodySmall),
                   ]),
             ),
@@ -340,16 +350,27 @@ class ProfileScreen extends StatelessWidget {
       ],
       const SizedBox(height: 20),
       OutlinedButton.icon(
+        icon: const Icon(Icons.settings_outlined),
+        label: Text('الإعدادات'.tr),
+        onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => Scaffold(
+                    appBar: AppBar(title: Text('الإعدادات'.tr)),
+                    body: const ResponsivePage(child: SettingsScreen())))),
+      ),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.danger,
           side: const BorderSide(color: AppColors.danger),
         ),
         icon: const Icon(Icons.logout_outlined),
-        label: const Text('تسجيل الخروج'),
+        label: Text('تسجيل الخروج'.tr),
         onPressed: () async {
           if (await confirmAction(
-              context, 'تسجيل الخروج', 'هل تريد تسجيل الخروج؟',
-              confirmLabel: 'خروج')) {
+              context, 'تسجيل الخروج'.tr, 'هل تريد تسجيل الخروج؟'.tr,
+              confirmLabel: 'خروج'.tr)) {
             await state.signOut();
           }
         },

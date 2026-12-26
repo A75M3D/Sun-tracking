@@ -4,6 +4,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
 
 import 'core/app_state.dart';
+import 'core/l10n.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/cairo_loader.dart';
 import 'core/widgets/responsive.dart';
@@ -39,12 +40,12 @@ class SunTrackingApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return MaterialApp(
-      title: 'عين الشمس – SUN TRACKING SYSTEM',
+      title: 'عين الشمس – SUN TRACKING SYSTEM'.tr,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: state.themeMode,
-      locale: const Locale('ar'),
+      locale: Locale(state.localeCode),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
@@ -79,7 +80,7 @@ class _RootScreenState extends State<RootScreen> {
     if (!_splashDone) {
       return SplashScreen(onDone: () => setState(() => _splashDone = true));
     }
-    if (!state.onboarded) return const OnboardingScreen();
+    if (!state.onboarded) return OnboardingScreen();
     if (state.user == null) {
       return switch (_authPage) {
         'register' => RegisterScreen(
@@ -100,7 +101,7 @@ class _RootScreenState extends State<RootScreen> {
 }
 
 class _Dest {
-  const _Dest(this.icon, this.selectedIcon, this.label, this.title);
+  _Dest(this.icon, this.selectedIcon, this.label, this.title);
   final IconData icon, selectedIcon;
   final String label, title;
 }
@@ -128,19 +129,19 @@ class _MainShellState extends State<MainShell> {
     final state = context.watch<AppState>();
     final isAdmin = state.isAdmin;
     final dests = <_Dest>[
-      const _Dest(
-          Icons.dashboard_outlined, Icons.dashboard, 'الرئيسية', 'لوحة التحكم'),
-      const _Dest(
-          Icons.solar_power_outlined, Icons.solar_power, 'الأجهزة', 'الأجهزة'),
-      const _Dest(Icons.monitor_heart_outlined, Icons.monitor_heart, 'المراقبة',
-          'المراقبة الحية'),
-      const _Dest(Icons.precision_manufacturing_outlined,
-          Icons.precision_manufacturing, 'التحكم', 'التحكم بالأوامر'),
-      const _Dest(Icons.bar_chart_outlined, Icons.bar_chart, 'الإحصائيات',
-          'الإحصائيات'),
+      _Dest(
+          Icons.dashboard_outlined, Icons.dashboard, 'الرئيسية'.tr, 'لوحة التحكم'.tr),
+      _Dest(
+          Icons.solar_power_outlined, Icons.solar_power, 'الأجهزة'.tr, 'الأجهزة'.tr),
+      _Dest(Icons.monitor_heart_outlined, Icons.monitor_heart, 'المراقبة'.tr,
+          'المراقبة الحية'.tr),
+      _Dest(Icons.precision_manufacturing_outlined,
+          Icons.precision_manufacturing, 'التحكم'.tr, 'التحكم بالأوامر'.tr),
+      _Dest(Icons.bar_chart_outlined, Icons.bar_chart, 'الإحصائيات'.tr,
+          'الإحصائيات'.tr),
       if (isAdmin)
-        const _Dest(Icons.admin_panel_settings_outlined,
-            Icons.admin_panel_settings, 'الأدمن', 'لوحة تحكم الأدمن'),
+        _Dest(Icons.admin_panel_settings_outlined,
+            Icons.admin_panel_settings, 'الأدمن'.tr, 'لوحة تحكم الأدمن'.tr),
     ];
     final pages = <Widget>[
       const DashboardScreen(),
@@ -148,7 +149,7 @@ class _MainShellState extends State<MainShell> {
       const LiveMonitoringScreen(),
       const ControlScreen(),
       const StatisticsScreen(),
-      if (isAdmin) const AdminScreen(),
+      if (isAdmin) AdminScreen(),
     ];
     final index = _index.clamp(0, pages.length - 1);
     final phone = Responsive.isPhone(context);
@@ -157,24 +158,44 @@ class _MainShellState extends State<MainShell> {
 
     final actions = <Widget>[
       if (state.demoSession && !phone)
-        const Padding(
+        Padding(
           padding: EdgeInsetsDirectional.only(end: 8),
-          child: StatusPill(label: 'محاكاة Demo', color: AppColors.primaryDark),
+          child: StatusPill(label: 'محاكاة Demo'.tr, color: AppColors.primaryDark),
         ),
+      TextButton(
+        style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            minimumSize: const Size(0, 40)),
+        onPressed: state.toggleLocale,
+        child: Text(state.isEnglish ? 'عربي' : 'English',
+            style: const TextStyle(fontWeight: FontWeight.w800)),
+      ),
       IconButton(
-        tooltip: 'التنبيهات',
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        tooltip: context.isDark ? 'Light mode' : 'الوضع الداكن'.tr,
+        icon: Icon(context.isDark
+            ? Icons.light_mode_outlined
+            : Icons.dark_mode_outlined),
+        onPressed: () => state.toggleDark(context.isDark),
+      ),
+      IconButton(
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        tooltip: 'التنبيهات'.tr,
         icon: Badge(
           isLabelVisible: alertCount > 0,
           label: Text('$alertCount'),
           backgroundColor: AppColors.danger,
           child: const Icon(Icons.notifications_outlined),
         ),
-        onPressed: () => _push(context, 'التنبيهات', const AlertsScreen()),
+        onPressed: () => _push(context, 'التنبيهات'.tr, const AlertsScreen()),
       ),
-      IconButton(
-        tooltip: 'الإعدادات',
+      if (!phone)
+        IconButton(
+          tooltip: 'الإعدادات'.tr,
         icon: const Icon(Icons.settings_outlined),
-        onPressed: () => _push(context, 'الإعدادات', const SettingsScreen()),
+        onPressed: () => _push(context, 'الإعدادات'.tr, const SettingsScreen()),
       ),
       Padding(
         padding: const EdgeInsetsDirectional.only(end: 12, start: 4),
@@ -182,7 +203,7 @@ class _MainShellState extends State<MainShell> {
           borderRadius: BorderRadius.circular(999),
           onTap: () => _push(
               context,
-              'الملف الشخصي',
+              'الملف الشخصي'.tr,
               ProfileScreen(
                   onOpenAdmin: isAdmin
                       ? () {
@@ -196,7 +217,7 @@ class _MainShellState extends State<MainShell> {
             child: Text(
               (state.user?.fullName.trim().isNotEmpty ?? false)
                   ? state.user!.fullName.trim().characters.first
-                  : '؟',
+                  : '؟'.tr,
               style: const TextStyle(
                   color: AppColors.primaryDark, fontWeight: FontWeight.w800),
             ),
@@ -208,7 +229,7 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       appBar: phone
           ? AppBar(
-              titleSpacing: 16,
+              titleSpacing: 10,
               title: const BrandWordmark(compact: true),
               actions: actions,
               bottom: PreferredSize(
@@ -255,7 +276,7 @@ class _MainShellState extends State<MainShell> {
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(state.user?.fullName ?? '',
+                                  Text((state.user?.fullName ?? '').tr,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
@@ -263,7 +284,7 @@ class _MainShellState extends State<MainShell> {
                                           fontWeight: FontWeight.w800)),
                                   Text(
                                       state.demoSession
-                                          ? 'جلسة محاكاة'
+                                          ? 'جلسة محاكاة'.tr
                                           : (state.user?.email ?? ''),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,

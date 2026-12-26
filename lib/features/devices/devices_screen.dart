@@ -10,6 +10,7 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
 import '../../services/services.dart';
 import '../dashboard/dashboard_screen.dart' show fmt;
+import '../../core/l10n.dart';
 
 class DevicesScreen extends StatelessWidget {
   const DevicesScreen({super.key});
@@ -20,9 +21,9 @@ class DevicesScreen extends StatelessWidget {
     return Scaffold(
       body: ListView(padding: Responsive.pagePadding(context), children: [
         PageHeader(
-          eyebrow: 'المنظومات',
-          title: 'أجهزتي',
-          subtitle: '${state.devices.length} منظومة تتبع شمسي مرتبطة بحسابك.',
+          eyebrow: 'المنظومات'.tr,
+          title: 'أجهزتي'.tr,
+          subtitle: '${state.devices.length} منظومة تتبع شمسي مرتبطة بحسابك.'.tr,
           trailing: phone
               ? null
               : FilledButton.icon(
@@ -31,7 +32,7 @@ class DevicesScreen extends StatelessWidget {
                       MaterialPageRoute(
                           builder: (_) => const AddDeviceScreen())),
                   icon: const Icon(Icons.add),
-                  label: const Text('إضافة منظومة'),
+                  label: Text('إضافة منظومة'.tr),
                 ),
         ),
         if (state.devices.isEmpty)
@@ -39,9 +40,9 @@ class DevicesScreen extends StatelessWidget {
             padding: const EdgeInsets.only(top: 48),
             child: EmptyState(
               icon: Icons.solar_power_outlined,
-              title: 'لا توجد أجهزة',
-              message: 'أضف أول منظومة تتبع شمسي لبدء المراقبة والتحكم.',
-              actionLabel: 'إضافة منظومة',
+              title: 'لا توجد أجهزة'.tr,
+              message: 'أضف أول منظومة تتبع شمسي لبدء المراقبة والتحكم.'.tr,
+              actionLabel: 'إضافة منظومة'.tr,
               onAction: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const AddDeviceScreen())),
             ),
@@ -72,7 +73,7 @@ class DevicesScreen extends StatelessWidget {
               onPressed: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const AddDeviceScreen())),
               icon: const Icon(Icons.add),
-              label: const Text('إضافة منظومة'),
+              label: Text('إضافة منظومة'.tr),
             )
           : null,
     );
@@ -98,7 +99,7 @@ class _DeviceCard extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(device.deviceName,
+                    Text((device.deviceName).tr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleMedium),
@@ -115,17 +116,17 @@ class _DeviceCard extends StatelessWidget {
           Row(children: [
             Expanded(
                 child: _Spec(
-                    label: 'القدرة',
+                    label: 'القدرة'.tr,
                     value: '${fmt(device.totalCapacityKw, 2)} kWp')),
             Expanded(
                 child: _Spec(
-                    label: 'الألواح',
+                    label: 'الألواح'.tr,
                     value:
                         '${device.panelCount} × ${fmt(device.panelCapacity, 0)}W')),
             Expanded(
                 child: _Spec(
-                    label: 'المدينة',
-                    value: device.city.isEmpty ? '—' : device.city)),
+                    label: 'المدينة'.tr,
+                    value: device.city.isEmpty ? '—' : device.city.tr)),
           ]),
           const Spacer(),
           Row(children: [
@@ -136,8 +137,8 @@ class _DeviceCard extends StatelessWidget {
             ),
             const Spacer(),
             if (selected)
-              const StatusPill(
-                  label: 'المنظومة النشطة', color: AppColors.primaryDark)
+              StatusPill(
+                  label: 'المنظومة النشطة'.tr, color: AppColors.primaryDark)
             else
               Icon(Icons.arrow_forward_ios,
                   size: 16, color: context.mutedColor),
@@ -172,7 +173,7 @@ class QrScannerScreen extends StatelessWidget {
           backgroundColor: Colors.black,
           foregroundColor: Colors.white,
           title:
-              const Text('مسح رمز QR', style: TextStyle(color: Colors.white)),
+              Text('مسح رمز QR'.tr, style: TextStyle(color: Colors.white)),
         ),
         body: Stack(fit: StackFit.expand, children: [
           MobileScanner(onDetect: (capture) {
@@ -189,11 +190,11 @@ class QrScannerScreen extends StatelessWidget {
               ),
             ),
           ),
-          const Positioned(
+          Positioned(
             bottom: 48,
             left: 24,
             right: 24,
-            child: Text('وجّه الكاميرا نحو رمز QR على صندوق التحكم',
+            child: Text('وجّه الكاميرا نحو رمز QR على صندوق التحكم'.tr,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     color: Colors.white,
@@ -263,7 +264,7 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
             title: Text(
-                widget.existing == null ? 'إضافة منظومة' : 'تعديل المنظومة')),
+                widget.existing == null ? 'إضافة منظومة'.tr : 'تعديل المنظومة'.tr)),
         body: Form(
           key: _form,
           child: ResponsivePage(
@@ -272,9 +273,9 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                 ListView(padding: Responsive.pagePadding(context), children: [
               PageHeader(
                 title:
-                    widget.existing == null ? 'منظومة جديدة' : 'تعديل المنظومة',
+                    widget.existing == null ? 'منظومة جديدة'.tr : 'تعديل المنظومة'.tr,
                 subtitle:
-                    'أدخل بيانات صندوق التحكم والألواح كما هي على الملصق.',
+                    'أدخل بيانات صندوق التحكم والألواح كما هي على الملصق.'.tr,
               ),
               AppCard(
                 padding: const EdgeInsets.all(22),
@@ -290,10 +291,10 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                                   textDirection: TextDirection.ltr,
                                   validator: (v) =>
                                       (v == null || v.trim().isEmpty)
-                                          ? 'أدخل الرقم التسلسلي'
+                                          ? 'أدخل الرقم التسلسلي'.tr
                                           : null,
-                                  decoration: const InputDecoration(
-                                      labelText: 'الرقم التسلسلي',
+                                  decoration: InputDecoration(
+                                      labelText: 'الرقم التسلسلي'.tr,
                                       hintText: 'ATTILA-XXXX-000',
                                       prefixIcon:
                                           Icon(Icons.qr_code_2_outlined))),
@@ -303,7 +304,7 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                               height: 56,
                               child: OutlinedButton.icon(
                                 icon: const Icon(Icons.qr_code_scanner),
-                                label: const Text('مسح'),
+                                label: Text('مسح'.tr),
                                 onPressed: () async {
                                   final value = await Navigator.push<String>(
                                       context,
@@ -321,16 +322,16 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                       TextFormField(
                           controller: _name,
                           validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'أدخل اسم المنظومة'
+                              ? 'أدخل اسم المنظومة'.tr
                               : null,
-                          decoration: const InputDecoration(
-                              labelText: 'اسم المنظومة',
+                          decoration: InputDecoration(
+                              labelText: 'اسم المنظومة'.tr,
                               prefixIcon: Icon(Icons.solar_power_outlined))),
                       const SizedBox(height: 16),
                       TextFormField(
                           controller: _city,
-                          decoration: const InputDecoration(
-                              labelText: 'المدينة',
+                          decoration: InputDecoration(
+                              labelText: 'المدينة'.tr,
                               prefixIcon: Icon(Icons.location_city_outlined))),
                       const SizedBox(height: 16),
                       Row(children: [
@@ -341,11 +342,11 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                                 validator: (v) {
                                   final n = int.tryParse(v ?? '');
                                   return (n == null || n <= 0 || n > 10000)
-                                      ? 'عدد صحيح (1–10000)'
+                                      ? 'عدد صحيح (1–10000)'.tr
                                       : null;
                                 },
-                                decoration: const InputDecoration(
-                                    labelText: 'عدد الألواح',
+                                decoration: InputDecoration(
+                                    labelText: 'عدد الألواح'.tr,
                                     prefixIcon:
                                         Icon(Icons.grid_view_outlined)))),
                         const SizedBox(width: 12),
@@ -356,25 +357,25 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                                 validator: (v) {
                                   final n = double.tryParse(v ?? '');
                                   return (n == null || n <= 0 || n > 2000)
-                                      ? 'قدرة صحيحة (1–2000)'
+                                      ? 'قدرة صحيحة (1–2000)'.tr
                                       : null;
                                 },
-                                decoration: const InputDecoration(
-                                    labelText: 'قدرة اللوح (W)',
+                                decoration: InputDecoration(
+                                    labelText: 'قدرة اللوح (W)'.tr,
                                     prefixIcon: Icon(Icons.bolt_outlined)))),
                       ]),
                       const SizedBox(height: 16),
                       OutlinedButton.icon(
                         icon: const Icon(Icons.my_location_outlined),
                         label: Text(_lat == null
-                            ? 'تحديد الموقع الجغرافي'
-                            : 'الموقع: ${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)}'),
+                            ? 'تحديد الموقع الجغرافي'.tr
+                            : 'الموقع: ${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)}'.tr),
                         onPressed: () async {
                           final pos = await LocationService().current();
                           if (!context.mounted) return;
                           if (pos == null) {
                             showAppSnack(
-                                context, 'تعذر تحديد الموقع. فعّل إذن الموقع.',
+                                context, 'تعذر تحديد الموقع. فعّل إذن الموقع.'.tr,
                                 error: true);
                           } else {
                             setState(() {
@@ -397,7 +398,7 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                             strokeWidth: 2.6, color: AppColors.navy))
                     : const Icon(Icons.save_outlined),
                 label: Text(
-                    widget.existing == null ? 'حفظ المنظومة' : 'حفظ التعديلات'),
+                    widget.existing == null ? 'حفظ المنظومة'.tr : 'حفظ التعديلات'.tr),
               ),
             ]),
           ),
@@ -415,17 +416,17 @@ class DeviceDetailsScreen extends StatelessWidget {
         state.devices.where((d) => d.deviceId == deviceId).firstOrNull;
     if (device == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('تفاصيل الجهاز')),
-        body: const EmptyState(
-            icon: Icons.search_off_outlined, title: 'الجهاز غير موجود'),
+        appBar: AppBar(title: Text('تفاصيل الجهاز'.tr)),
+        body: EmptyState(
+            icon: Icons.search_off_outlined, title: 'الجهاز غير موجود'.tr),
       );
     }
     final canManage = state.user?.role.canManageDevices ?? false;
     final isActive = state.selected?.deviceId == device.deviceId;
     return Scaffold(
-      appBar: AppBar(title: const Text('تفاصيل الجهاز'), actions: [
+      appBar: AppBar(title: Text('تفاصيل الجهاز'.tr), actions: [
         IconButton(
-            tooltip: 'تعديل',
+            tooltip: 'تعديل'.tr,
             icon: const Icon(Icons.edit_outlined),
             onPressed: () => Navigator.push(
                 context,
@@ -433,12 +434,12 @@ class DeviceDetailsScreen extends StatelessWidget {
                     builder: (_) => AddDeviceScreen(existing: device)))),
         if (canManage)
           IconButton(
-              tooltip: 'حذف',
+              tooltip: 'حذف'.tr,
               icon: const Icon(Icons.delete_outline),
               onPressed: () async {
-                if (await confirmAction(context, 'حذف الجهاز',
-                    'سيتم حذف ${device.deviceName} نهائياً. متابعة؟',
-                    confirmLabel: 'حذف', danger: true)) {
+                if (await confirmAction(context, 'حذف الجهاز'.tr,
+                    'سيتم حذف ${device.deviceName} نهائياً. متابعة؟'.tr,
+                    confirmLabel: 'حذف'.tr, danger: true)) {
                   await state.deleteDevice(device.deviceId);
                   if (context.mounted) Navigator.pop(context);
                 }
@@ -467,7 +468,7 @@ class DeviceDetailsScreen extends StatelessWidget {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(device.deviceName,
+                      Text((device.deviceName).tr,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -475,7 +476,7 @@ class DeviceDetailsScreen extends StatelessWidget {
                               fontSize: 23,
                               fontWeight: FontWeight.w800)),
                       Text(
-                          '${device.city} • ${fmt(device.totalCapacityKw, 2)} kWp',
+                          '${device.city.tr} • ${fmt(device.totalCapacityKw, 2)} kWp',
                           style: const TextStyle(color: Colors.white70)),
                     ]),
               ),
@@ -490,33 +491,33 @@ class DeviceDetailsScreen extends StatelessWidget {
             child: Column(children: [
               InfoRow(
                   icon: Icons.qr_code_2_outlined,
-                  label: 'الرقم التسلسلي',
+                  label: 'الرقم التسلسلي'.tr,
                   value: device.serialNumber),
               const Divider(),
               InfoRow(
                   icon: Icons.location_city_outlined,
-                  label: 'المدينة',
-                  value: device.city.isEmpty ? '—' : device.city),
+                  label: 'المدينة'.tr,
+                  value: device.city.isEmpty ? '—' : device.city.tr),
               const Divider(),
               InfoRow(
                   icon: Icons.grid_view_outlined,
-                  label: 'الألواح',
+                  label: 'الألواح'.tr,
                   value:
                       '${device.panelCount} × ${fmt(device.panelCapacity, 0)}W'),
               const Divider(),
               InfoRow(
                   icon: Icons.bolt_outlined,
-                  label: 'القدرة الكلية',
+                  label: 'القدرة الكلية'.tr,
                   value: '${fmt(device.totalCapacityKw, 2)} kWp'),
               const Divider(),
               InfoRow(
                   icon: Icons.settings_suggest_outlined,
-                  label: 'وضع التشغيل',
+                  label: 'وضع التشغيل'.tr,
                   value: device.mode.label),
               const Divider(),
               InfoRow(
                   icon: Icons.schedule_outlined,
-                  label: 'آخر ظهور',
+                  label: 'آخر ظهور'.tr,
                   value: device.lastSeen == null
                       ? '—'
                       : DateFormat('yyyy-MM-dd HH:mm')
@@ -524,9 +525,9 @@ class DeviceDetailsScreen extends StatelessWidget {
               const Divider(),
               InfoRow(
                   icon: Icons.place_outlined,
-                  label: 'الموقع',
+                  label: 'الموقع'.tr,
                   value: device.latitude == null
-                      ? 'غير محدد'
+                      ? 'غير محدد'.tr
                       : '${device.latitude!.toStringAsFixed(5)}, ${device.longitude!.toStringAsFixed(5)}'),
             ]),
           ),
@@ -536,7 +537,7 @@ class DeviceDetailsScreen extends StatelessWidget {
                 ? Icons.check_circle_outline
                 : Icons.dashboard_outlined),
             label: Text(
-                isActive ? 'هذه هي المنظومة النشطة' : 'تعيين كمنظومة نشطة'),
+                isActive ? 'هذه هي المنظومة النشطة'.tr : 'تعيين كمنظومة نشطة'.tr),
             onPressed: isActive
                 ? null
                 : () {

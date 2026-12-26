@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/models/models.dart';
+import 'l10n.dart';
 import '../services/services.dart';
 
 class AppState extends ChangeNotifier {
@@ -26,6 +27,8 @@ class AppState extends ChangeNotifier {
   final telemetryService = TelemetryService();
 
   ThemeMode themeMode = ThemeMode.system;
+  String localeCode = 'ar';
+  bool get isEnglish => localeCode == 'en';
   bool demoMode = true;
   bool onboarded = false;
   AppUser? user;
@@ -71,6 +74,8 @@ class AppState extends ChangeNotifier {
     onboarded = prefs.getBool('onboarded') ?? false;
     demoMode = prefs.getBool('demoMode') ?? true;
     themeMode = ThemeMode.values[prefs.getInt('themeMode') ?? 0];
+    localeCode = prefs.getString('localeCode') ?? 'ar';
+    appIsEnglish = isEnglish;
     final rawUser = prefs.getString('sessionUser');
     if (rawUser != null) {
       final restored =
@@ -100,9 +105,9 @@ class AppState extends ChangeNotifier {
         SolarDevice(
             deviceId: 'demo-1',
             serialNumber: 'ATTILA-DEMO-001',
-            deviceName: 'منظومة تجريبية',
+            deviceName: 'منظومة تجريبية'.tr,
             ownerId: user?.uid ?? 'demo',
-            city: 'الخرطوم',
+            city: 'الخرطوم'.tr,
             panelCount: 12,
             panelCapacity: 550,
             connected: true,
@@ -122,14 +127,14 @@ class AppState extends ChangeNotifier {
           deviceId: 'demo-1',
           type: 'wind',
           severity: 'warning',
-          description: 'تنبيه تجريبي: سرعة رياح مرتفعة — راجع وضع الحماية',
+          description: 'تنبيه تجريبي: سرعة رياح مرتفعة — راجع وضع الحماية'.tr,
           createdAt: DateTime.now()),
       SolarAlert(
           alertId: 'a2',
           deviceId: 'demo-1',
           type: 'battery',
           severity: 'info',
-          description: 'تنبيه تجريبي: البطارية ضمن النطاق الطبيعي',
+          description: 'تنبيه تجريبي: البطارية ضمن النطاق الطبيعي'.tr,
           createdAt: DateTime.now()),
     ]);
   }
@@ -149,6 +154,7 @@ class AppState extends ChangeNotifier {
     await prefs.setBool('onboarded', onboarded);
     await prefs.setBool('demoMode', demoMode);
     await prefs.setInt('themeMode', themeMode.index);
+    await prefs.setString('localeCode', localeCode);
     await prefs.setBool('demoSession', demoSession);
     if (user != null)
       await prefs.setString('sessionUser', jsonEncode(user!.toJson()));
@@ -167,6 +173,18 @@ class AppState extends ChangeNotifier {
     await _persist();
     notifyListeners();
   }
+
+  Future<void> toggleDark(bool currentlyDark) =>
+      setTheme(currentlyDark ? ThemeMode.light : ThemeMode.dark);
+
+  Future<void> setLocale(String code) async {
+    localeCode = code == 'en' ? 'en' : 'ar';
+    appIsEnglish = isEnglish;
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> toggleLocale() => setLocale(isEnglish ? 'ar' : 'en');
 
   Future<void> setDemo(bool value) async {
     demoMode = value;
@@ -192,13 +210,13 @@ class AppState extends ChangeNotifier {
       if (!cloudReady) {
         final prefs = await SharedPreferences.getInstance();
         final raw = prefs.getString('localAccount:$email');
-        if (raw == null) return 'بيانات الدخول غير صحيحة';
+        if (raw == null) return 'بيانات الدخول غير صحيحة'.tr;
         final data = jsonDecode(raw) as Map<String, dynamic>;
         final salt = data['passwordSalt'] as String?;
         final ok = salt != null
             ? data['passwordHash'] == _saltedHash(salt, password)
             : data['passwordHash'] == _hash(password);
-        if (!ok) return 'بيانات الدخول غير صحيحة';
+        if (!ok) return 'بيانات الدخول غير صحيحة'.tr;
         // Local-only accounts can never prove email ownership: verification
         // requires the Firebase connection, so entry stays blocked.
         pendingVerificationEmail = email;
@@ -208,7 +226,7 @@ class AppState extends ChangeNotifier {
       if (user != null && !user!.isActive) {
         user = null;
         await auth.signOut();
-        return 'الحساب موقوف. تواصل مع إدارة ATTILA.';
+        return 'الحساب موقوف. تواصل مع إدارة ATTILA.'.tr;
       }
       demoSession = false;
       pendingVerificationEmail = null;
@@ -225,7 +243,7 @@ class AppState extends ChangeNotifier {
 
   Future<String?> resendVerification() async {
     if (!cloudReady) {
-      return 'إرسال رابط التأكيد يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد.';
+      return 'إرسال رابط التأكيد يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد.'.tr;
     }
     try {
       await auth.resendVerification();
@@ -240,16 +258,16 @@ class AppState extends ChangeNotifier {
   Future<String?> checkVerification() async {
     final email = pendingVerificationEmail;
     if (!cloudReady || email == null) {
-      return 'تأكيد البريد يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد.';
+      return 'تأكيد البريد يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد.'.tr;
     }
     try {
       final verifiedUser = await auth.completeVerification(email);
       if (verifiedUser == null) {
-        return 'لم يتم تأكيد البريد بعد. افتح الرابط في بريدك ثم حاول مجدداً.';
+        return 'لم يتم تأكيد البريد بعد. افتح الرابط في بريدك ثم حاول مجدداً.'.tr;
       }
       if (!verifiedUser.isActive) {
         await auth.signOut();
-        return 'الحساب موقوف. تواصل مع إدارة ATTILA.';
+        return 'الحساب موقوف. تواصل مع إدارة ATTILA.'.tr;
       }
       user = verifiedUser;
       demoSession = false;
@@ -272,9 +290,9 @@ class AppState extends ChangeNotifier {
   Future<void> enterDemo() async {
     demoSession = true;
     demoMode = true;
-    user = const AppUser(
+    user = AppUser(
         uid: 'demo-session',
-        fullName: 'مستخدم تجريبي',
+        fullName: 'مستخدم تجريبي'.tr,
         email: 'demo@attila.simulation',
         role: UserRole.admin);
     if (devices.isEmpty) {
@@ -282,9 +300,9 @@ class AppState extends ChangeNotifier {
         SolarDevice(
             deviceId: 'demo-1',
             serialNumber: 'ATTILA-DEMO-001',
-            deviceName: 'منظومة تجريبية',
+            deviceName: 'منظومة تجريبية'.tr,
             ownerId: 'demo',
-            city: 'الخرطوم',
+            city: 'الخرطوم'.tr,
             panelCount: 12,
             panelCapacity: 550,
             connected: true,
@@ -332,7 +350,7 @@ class AppState extends ChangeNotifier {
 
   Future<String?> resetPassword(String email) async {
     if (!cloudReady) {
-      return 'إرسال رابط الاستعادة يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد. تواصل مع إدارة ATTILA.';
+      return 'إرسال رابط الاستعادة يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد. تواصل مع إدارة ATTILA.'.tr;
     }
     try {
       await auth.resetPassword(email);
@@ -480,7 +498,7 @@ class AppState extends ChangeNotifier {
       }
       adminLoaded = true;
     } catch (e) {
-      adminError = 'تعذر تحميل بيانات المنصة. تحقق من الاتصال وصلاحيات الأدمن.';
+      adminError = 'تعذر تحميل بيانات المنصة. تحقق من الاتصال وصلاحيات الأدمن.'.tr;
     }
     adminLoading = false;
     notifyListeners();
@@ -489,27 +507,27 @@ class AppState extends ChangeNotifier {
   void _seedAdminSimulation() {
     final now = DateTime.now();
     adminUsers = [
-      const AppUser(
+      AppUser(
           uid: 'sim-admin',
-          fullName: 'مدير تجريبي (محاكاة)',
+          fullName: 'مدير تجريبي (محاكاة)'.tr,
           email: 'admin@simulation',
           role: UserRole.admin,
           emailVerified: true),
-      const AppUser(
+      AppUser(
           uid: 'sim-tech',
-          fullName: 'فني تجريبي (محاكاة)',
+          fullName: 'فني تجريبي (محاكاة)'.tr,
           email: 'tech@simulation',
           phone: '0900000000',
           role: UserRole.technician,
           emailVerified: true),
-      const AppUser(
+      AppUser(
           uid: 'sim-customer',
-          fullName: 'عميل تجريبي (محاكاة)',
+          fullName: 'عميل تجريبي (محاكاة)'.tr,
           email: 'customer@simulation',
           emailVerified: true),
-      const AppUser(
+      AppUser(
           uid: 'sim-pending',
-          fullName: 'حساب بانتظار التأكيد (محاكاة)',
+          fullName: 'حساب بانتظار التأكيد (محاكاة)'.tr,
           email: 'pending@simulation'),
     ];
     adminDevices = devices;
@@ -519,8 +537,8 @@ class AppState extends ChangeNotifier {
       ActivityEntry(
           id: 'sim-a1',
           actorEmail: 'admin@simulation',
-          action: 'دخول تجريبي',
-          details: 'بيانات محاكاة لعرض لوحة الأدمن — ليست نشاطاً حقيقياً',
+          action: 'دخول تجريبي'.tr,
+          details: 'بيانات محاكاة لعرض لوحة الأدمن — ليست نشاطاً حقيقياً'.tr,
           createdAt: now,
           simulated: true),
     ];
@@ -529,9 +547,9 @@ class AppState extends ChangeNotifier {
 
   Future<String?> adminUpdateUser(AppUser target,
       {UserRole? role, bool? isActive}) async {
-    if (!isAdmin) return 'غير مصرح';
+    if (!isAdmin) return 'غير مصرح'.tr;
     if (target.uid == user?.uid && isActive == false) {
-      return 'لا يمكنك تعطيل حسابك الحالي.';
+      return 'لا يمكنك تعطيل حسابك الحالي.'.tr;
     }
     final updated = target.copyWith(
         role: role ?? target.role, isActive: isActive ?? target.isActive);
@@ -544,25 +562,25 @@ class AppState extends ChangeNotifier {
       }
       adminUsers =
           adminUsers.map((u) => u.uid == target.uid ? updated : u).toList();
-      await _logAdmin(role != null ? 'تغيير دور مستخدم' : 'تفعيل/تعطيل مستخدم',
-          '${target.email}: دور=${updated.role.label}، نشط=${updated.isActive}');
+      await _logAdmin(role != null ? 'تغيير دور مستخدم'.tr : 'تفعيل/تعطيل مستخدم'.tr,
+          '${target.email}: دور=${updated.role.label}، نشط=${updated.isActive}'.tr);
       notifyListeners();
       return null;
     } catch (e) {
-      return 'تعذر تحديث المستخدم. تحقق من الصلاحيات والاتصال.';
+      return 'تعذر تحديث المستخدم. تحقق من الصلاحيات والاتصال.'.tr;
     }
   }
 
   Future<String?> adminSaveSettings(Map<String, dynamic> values) async {
-    if (!isAdmin) return 'غير مصرح';
+    if (!isAdmin) return 'غير مصرح'.tr;
     try {
       if (!adminSimulated) await adminService.saveSystemSettings(values);
       adminSettings = {...adminSettings, ...values};
-      await _logAdmin('تحديث إعدادات المنصة', values.keys.join('، '));
+      await _logAdmin('تحديث إعدادات المنصة'.tr, values.keys.join('، '.tr));
       notifyListeners();
       return null;
     } catch (e) {
-      return 'تعذر حفظ الإعدادات.';
+      return 'تعذر حفظ الإعدادات.'.tr;
     }
   }
 

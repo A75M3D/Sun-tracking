@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/responsive.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
+import '../../core/l10n.dart';
 
 String fmt(double v, [int digits = 1]) =>
     NumberFormat('#,##0.${'0' * digits}', 'en').format(v);
@@ -19,29 +20,29 @@ class DashboardScreen extends StatelessWidget {
     final device = state.selected;
     final t = state.telemetry;
     if (device == null) {
-      return const EmptyState(
+      return EmptyState(
           icon: Icons.solar_power_outlined,
-          title: 'لا توجد منظومة بعد',
+          title: 'لا توجد منظومة بعد'.tr,
           message:
-              'أضف منظومتك الأولى من تبويب الأجهزة لبدء المراقبة والتحكم.');
+              'أضف منظومتك الأولى من تبويب الأجهزة لبدء المراقبة والتحكم.'.tr);
     }
     final wide = Responsive.width(context) >= 900;
     final hero = _HeroCard(device: device, t: t, demo: state.demoMode);
     final battery = _BatteryCard(t: t);
     return ListView(padding: Responsive.pagePadding(context), children: [
       PageHeader(
-        eyebrow: 'لوحة التحكم',
-        title: 'مرحباً، ${state.user?.fullName.split(' ').first ?? ''}',
-        subtitle: 'نظرة شاملة على أداء منظومتك الشمسية الآن.',
+        eyebrow: 'لوحة التحكم'.tr,
+        title: 'مرحباً، ${(state.user?.fullName.tr.split(' ').first ?? '')}'.tr,
+        subtitle: 'نظرة شاملة على أداء منظومتك الشمسية الآن.'.tr,
         trailing: state.demoSession && Responsive.isPhone(context)
-            ? const StatusPill(
-                label: 'محاكاة Demo', color: AppColors.primaryDark)
+            ? StatusPill(
+                label: 'محاكاة Demo'.tr, color: AppColors.primaryDark)
             : null,
       ),
       if (state.demoMode) ...[
-        const InfoBanner(
-          title: 'وضع تجريبي Demo',
-          message: 'البيانات المعروضة محاكاة موسومة وليست قراءات جهاز حقيقي.',
+        InfoBanner(
+          title: 'وضع تجريبي Demo'.tr,
+          message: 'البيانات المعروضة محاكاة موسومة وليست قراءات جهاز حقيقي.'.tr,
         ),
         const SizedBox(height: 16),
       ],
@@ -58,56 +59,56 @@ class DashboardScreen extends StatelessWidget {
         const SizedBox(height: 16),
         battery,
       ],
-      const SectionTitle('الطاقة', subtitle: 'إنتاج المنظومة الحالي والتراكمي'),
+      SectionTitle('الطاقة'.tr, subtitle: 'إنتاج المنظومة الحالي والتراكمي'.tr),
       AdaptiveGrid(
         phoneColumns: 2,
         minTileWidth: 210,
         tileHeight: 150,
         children: [
           MetricCard(
-              title: 'القدرة الحالية',
+              title: 'القدرة الحالية'.tr,
               value: '${fmt(t?.currentPowerW ?? 0, 0)} W',
               icon: Icons.bolt_outlined,
-              caption: 'الآن'),
+              caption: 'الآن'.tr),
           MetricCard(
-              title: 'إنتاج اليوم',
+              title: 'إنتاج اليوم'.tr,
               value: '${fmt(t?.dailyEnergyKwh ?? 0)} kWh',
               icon: Icons.today_outlined),
           MetricCard(
-              title: 'إنتاج الشهر',
+              title: 'إنتاج الشهر'.tr,
               value: '${fmt(t?.monthlyEnergyKwh ?? 0)} kWh',
               icon: Icons.calendar_month_outlined),
           MetricCard(
-              title: 'قدرة المنظومة',
+              title: 'قدرة المنظومة'.tr,
               value: '${fmt(device.totalCapacityKw, 2)} kWp',
               icon: Icons.solar_power_outlined,
-              caption: '${device.panelCount} لوح'),
+              caption: '${device.panelCount} لوح'.tr),
         ],
       ),
-      const SectionTitle('البيئة والتشغيل'),
+      SectionTitle('البيئة والتشغيل'.tr),
       AdaptiveGrid(
         phoneColumns: 2,
         minTileWidth: 210,
         tileHeight: 150,
         children: [
           MetricCard(
-              title: 'سرعة الرياح',
+              title: 'سرعة الرياح'.tr,
               value: '${fmt(t?.windSpeed ?? 0)} m/s',
               icon: Icons.air,
               color: AppColors.info,
               progress: ((t?.windSpeed ?? 0) / 15).clamp(0, 1)),
           MetricCard(
-              title: 'حرارة صندوق التحكم',
+              title: 'حرارة صندوق التحكم'.tr,
               value: '${fmt(t?.controllerTemperature ?? 0)}°C',
               icon: Icons.thermostat_outlined,
               color: AppColors.danger),
           MetricCard(
-              title: 'سمت الشمس',
+              title: 'سمت الشمس'.tr,
               value: '${fmt(t?.solarAzimuth ?? 0, 0)}°',
               icon: Icons.explore_outlined,
               color: AppColors.primaryDark),
           MetricCard(
-              title: 'ارتفاع الشمس',
+              title: 'ارتفاع الشمس'.tr,
               value: '${fmt(t?.solarElevation ?? 0, 0)}°',
               icon: Icons.wb_sunny_outlined,
               color: AppColors.primaryDark,
@@ -161,7 +162,7 @@ class _HeroCard extends StatelessWidget {
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(device.deviceName,
+                          Text((device.deviceName).tr,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -169,7 +170,7 @@ class _HeroCard extends StatelessWidget {
                                   fontSize: 20,
                                   fontWeight: FontWeight.w800)),
                           const SizedBox(height: 2),
-                          Text('${device.city} • ${device.serialNumber}',
+                          Text('${device.city.tr} • ${device.serialNumber}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -192,13 +193,13 @@ class _HeroCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   _AngleChip(
-                      label: 'الدوران',
+                      label: 'الدوران'.tr,
                       value: '${fmt(t?.rotationAngle ?? 0, 0)}°'),
                   _AngleChip(
-                      label: 'الميل', value: '${fmt(t?.tiltAngle ?? 0, 0)}°'),
-                  _AngleChip(label: 'الوضع', value: device.mode.label),
+                      label: 'الميل'.tr, value: '${fmt(t?.tiltAngle ?? 0, 0)}°'),
+                  _AngleChip(label: 'الوضع'.tr, value: device.mode.label),
                   _AngleChip(
-                      label: 'آخر تحديث',
+                      label: 'آخر تحديث'.tr,
                       value: t == null
                           ? '—'
                           : DateFormat('HH:mm:ss').format(t!.timestamp)),
@@ -250,9 +251,9 @@ class _BatteryCard extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('البطارية',
+                    Text('البطارية'.tr,
                         style: Theme.of(context).textTheme.titleMedium),
-                    Text('نسبة الشحن الحالية',
+                    Text('نسبة الشحن الحالية'.tr,
                         style: Theme.of(context).textTheme.bodySmall),
                   ]),
             ),
@@ -274,15 +275,15 @@ class _BatteryCard extends StatelessWidget {
           Row(children: [
             Expanded(
                 child: _MiniStat(
-                    label: 'الجهد', value: '${fmt(t?.batteryVoltage ?? 0)} V')),
+                    label: 'الجهد'.tr, value: '${fmt(t?.batteryVoltage ?? 0)} V')),
             Expanded(
                 child: _MiniStat(
-                    label: 'الحالة',
+                    label: 'الحالة'.tr,
                     value: pct >= 80
-                        ? 'ممتازة'
+                        ? 'ممتازة'.tr
                         : pct >= 40
-                            ? 'طبيعية'
-                            : 'منخفضة')),
+                            ? 'طبيعية'.tr
+                            : 'منخفضة'.tr)),
           ]),
         ],
       ),
