@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 
 import 'core/app_state.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/responsive.dart';
+import 'core/widgets/widgets.dart';
 import 'features/auth/auth_screens.dart';
 import 'features/control/control_screen.dart';
 import 'features/dashboard/dashboard_screen.dart';
@@ -17,7 +19,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
   await FirebaseBootstrap.init();
-  await NotificationService().init();
+  try {
+    await NotificationService().init();
+  } catch (_) {
+    // Notifications are optional; never block startup.
+  }
   final state = AppState();
   await state.load();
   runApp(ChangeNotifierProvider.value(
@@ -42,6 +48,16 @@ class SunTrackingApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      builder: (context, child) {
+        // Keep text readable without breaking layouts at extreme
+        // system font scales on any device.
+        final scaler = MediaQuery.textScalerOf(context)
+            .clamp(minScaleFactor: 0.85, maxScaleFactor: 1.3);
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: scaler),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       home: const RootScreen(),
     );
   }
@@ -110,7 +126,7 @@ class _MainShellState extends State<MainShell> {
                 MaterialPageRoute(
                     builder: (_) => Scaffold(
                         appBar: AppBar(title: const Text('التنبيهات')),
-                        body: const AlertsScreen())))),
+                        body: const ResponsivePage(child: AlertsScreen()))))),
         IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () => Navigator.push(
@@ -118,7 +134,7 @@ class _MainShellState extends State<MainShell> {
                 MaterialPageRoute(
                     builder: (_) => Scaffold(
                         appBar: AppBar(title: const Text('الإعدادات')),
-                        body: const SettingsScreen())))),
+                        body: const ResponsivePage(child: SettingsScreen()))))),
         IconButton(
             icon: const Icon(Icons.person),
             onPressed: () => Navigator.push(
@@ -126,10 +142,65 @@ class _MainShellState extends State<MainShell> {
                 MaterialPageRoute(
                     builder: (_) => Scaffold(
                         appBar: AppBar(title: const Text('الملف الشخصي')),
-                        body: const ProfileScreen())))),
+                        body: const ResponsivePage(child: ProfileScreen()))))),
       ]),
-      body: IndexedStack(index: _index, children: pages),
-      bottomNavigationBar: NavigationBar(
+      body: Responsive.isPhone(context)
+          ? ResponsivePage(
+              child: IndexedStack(index: _index, children: pages))
+          : Row(children: [
+              NavigationRail(
+                selectedIndex: _index,
+                onDestinationSelected: (i) => setState(() => _index = i),
+                extended: Responsive.isDesktop(context),
+                labelType: Responsive.isDesktop(context)
+                    ? NavigationRailLabelType.none
+                    : NavigationRailLabelType.all,
+                leading: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Responsive.isDesktop(context)
+                      ? const Row(mainAxisSize: MainAxisSize.min, children: [
+                          BrandLogo(size: 42),
+                          SizedBox(width: 10),
+                          Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('عين الشمس',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 17)),
+                                Text('ATTILA',
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        letterSpacing: 2,
+                                        color: Color(0xFFD97706),
+                                        fontWeight: FontWeight.bold)),
+                              ]),
+                        ])
+                      : const BrandLogo(size: 42),
+                ),
+                destinations: const [
+                  NavigationRailDestination(
+                      icon: Icon(Icons.dashboard), label: Text('الرئيسية')),
+                  NavigationRailDestination(
+                      icon: Icon(Icons.solar_power), label: Text('الأجهزة')),
+                  NavigationRailDestination(
+                      icon: Icon(Icons.monitor_heart),
+                      label: Text('المراقبة')),
+                  NavigationRailDestination(
+                      icon: Icon(Icons.precision_manufacturing),
+                      label: Text('التحكم')),
+                  NavigationRailDestination(
+                      icon: Icon(Icons.bar_chart), label: Text('الإحصائيات')),
+                ],
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                  child: ResponsivePage(
+                      child: IndexedStack(index: _index, children: pages))),
+            ]),
+      bottomNavigationBar: !Responsive.isPhone(context)
+          ? null
+          : NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [

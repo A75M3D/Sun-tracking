@@ -30,6 +30,8 @@ class FirebaseBootstrap {
 
 class AuthService {
   bool get cloud => FirebaseBootstrap.available;
+  String? get currentUid =>
+      cloud ? FirebaseAuth.instance.currentUser?.uid : null;
   Future<AppUser?> signIn(String email, String password) async {
     final cred = await FirebaseAuth.instance
         .signInWithEmailAndPassword(email: email, password: password);
@@ -129,8 +131,9 @@ class LocalDeviceService {
 
   Future<Map<String, dynamic>?> fetchStatus() async {
     if (!configured) return null;
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    HttpClient? client;
     try {
+      client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
       final req = await client.getUrl(Uri.parse('$baseUrl/status'));
       final res = await req.close().timeout(const Duration(seconds: 5));
       if (res.statusCode != 200) return null;
@@ -139,14 +142,15 @@ class LocalDeviceService {
     } catch (_) {
       return null;
     } finally {
-      client.close();
+      client?.close();
     }
   }
 
   Future<bool> sendCommand(CommandType type) async {
     if (!configured) return false;
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    HttpClient? client;
     try {
+      client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
       final req = await client.postUrl(Uri.parse('$baseUrl/command'));
       req.headers.contentType = ContentType.json;
       req.write(jsonEncode({'command': type.name}));
@@ -156,7 +160,7 @@ class LocalDeviceService {
     } catch (_) {
       return false;
     } finally {
-      client.close();
+      client?.close();
     }
   }
 }
@@ -173,16 +177,16 @@ class MqttService {
       int port = 8883,
       required String clientId,
       bool secure = true}) async {
-    final client = MqttServerClient.withPort(host, clientId, port)
-      ..secure = secure
-      ..keepAlivePeriod = 30
-      ..logging(on: false);
     try {
+      final client = MqttServerClient.withPort(host, clientId, port)
+        ..secure = secure
+        ..keepAlivePeriod = 30
+        ..logging(on: false);
       await client.connect().timeout(const Duration(seconds: 10));
+      _client = client;
     } catch (_) {
       return false;
     }
-    _client = client;
     return connected;
   }
 
@@ -241,7 +245,7 @@ class CommandService {
   /// Without a real documented link, commands stay in Simulation Mode.
   Future<String> execute(SolarDevice device, CommandType type,
       {required bool simulation}) async {
-    final key = '${device.deviceId}:${type.name}';
+    final key = device.deviceId; // one motion command at a time (interlock)
     if (_inFlight.contains(key)) return 'duplicate';
     _inFlight.add(key);
     try {

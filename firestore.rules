@@ -4,7 +4,18 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function userDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function isActive() { return signedIn() && userDoc().isActive == true; }
-    function isAdmin() { return isActive() && userDoc().role == 'admin'; }
+    function isAdmin() {
+      return isActive() && (userDoc().role == 'admin'
+        || request.auth.token.email == 'ahmedmohammed1ab@gmail.com');
+    }
+    function validDevice(d) {
+      return d.keys().hasOnly(['deviceId','serialNumber','deviceName','ownerId','city','latitude','longitude','panelCount','panelCapacity','connectionStatus','operatingMode','lastSeen'])
+        && d.serialNumber is string && d.serialNumber.size() > 0 && d.serialNumber.size() < 64
+        && d.deviceName is string && d.deviceName.size() > 0 && d.deviceName.size() < 120
+        && d.panelCount is int && d.panelCount > 0 && d.panelCount <= 10000
+        && d.panelCapacity is number && d.panelCapacity > 0 && d.panelCapacity <= 2000
+        && d.operatingMode in ['automatic','manual','stopped','windProtection','cleaning','night'];
+    }
     function isTechnician() { return isActive() && userDoc().role in ['technician', 'admin']; }
     function ownsDevice(deviceId) {
       return get(/databases/$(database)/documents/devices/$(deviceId)).data.ownerId == request.auth.uid;
@@ -25,22 +36,25 @@ service cloud.firestore {
 
     match /devices/{deviceId} {
       allow read: if isActive() && (resource.data.ownerId == request.auth.uid || isTechnician());
-      allow create: if isActive() && request.resource.data.ownerId == request.auth.uid;
+      allow create: if isActive() && request.resource.data.ownerId == request.auth.uid && validDevice(request.resource.data);
       allow update: if isActive() && (resource.data.ownerId == request.auth.uid || isTechnician())
-        && request.resource.data.ownerId == resource.data.ownerId;
+        && request.resource.data.ownerId == resource.data.ownerId
+        && validDevice(request.resource.data);
       allow delete: if isAdmin() || (isActive() && resource.data.ownerId == request.auth.uid && isTechnician());
     }
 
     match /deviceTelemetry/{docId} {
       allow read: if isActive() && (ownsDevice(resource.data.deviceId) || isTechnician());
-      allow create: if isActive() && (ownsDevice(request.resource.data.deviceId) || isTechnician());
+      allow create: if isTechnician() && request.resource.data.deviceId is string;
       allow update, delete: if isAdmin();
     }
 
     match /deviceCommands/{commandId} {
       allow read: if isActive() && (ownsDevice(resource.data.deviceId) || isTechnician());
       allow create: if isActive() && request.resource.data.userId == request.auth.uid
-        && (ownsDevice(request.resource.data.deviceId) || isTechnician());
+        && (ownsDevice(request.resource.data.deviceId) || isTechnician())
+        && request.resource.data.commandType in ['autoStart','autoStop','moveRight','moveLeft','raise','lower','windProtection','cleaning','night']
+        && request.resource.data.status in ['pending','sent','simulated','failed','duplicate'];
       allow update: if isTechnician();
       allow delete: if isAdmin();
     }

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_state.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/responsive.dart';
 import '../../core/widgets/widgets.dart';
 
 class StatisticsScreen extends StatelessWidget {
@@ -13,79 +14,105 @@ class StatisticsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final demo = context.watch<AppState>().demoMode;
+    if (!demo) {
+      return const EmptyState(
+          icon: Icons.bar_chart,
+          title: 'لا سجل إنتاج حقيقي بعد',
+          message:
+              'ستظهر الرسوم هنا بعد ربط جهاز حقيقي ووصول قراءات Telemetry إلى Firestore.');
+    }
     // Demo series only; real history comes from Firestore deviceTelemetry.
     final today = List.generate(
         13, (i) => FlSpot(i.toDouble(), max(0, sin(i / 12 * pi)) * 4.2));
     final yesterday = List.generate(
         13, (i) => FlSpot(i.toDouble(), max(0, sin(i / 12 * pi)) * 3.7));
     final week = [18.2, 20.4, 16.9, 21.1, 19.8, 22.3, 18.5];
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    final lineCard = Card(
+        child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: SizedBox(
+                height: Responsive.isPhone(context) ? 220 : 300,
+                child: LineChart(LineChartData(
+                  gridData: const FlGridData(show: true),
+                  titlesData: const FlTitlesData(
+                      topTitles: AxisTitles(), rightTitles: AxisTitles()),
+                  borderData: FlBorderData(show: false),
+                  lineBarsData: [
+                    LineChartBarData(
+                        spots: today,
+                        isCurved: true,
+                        color: AppColors.primary,
+                        barWidth: 3,
+                        belowBarData: BarAreaData(
+                            show: true,
+                            color: AppColors.primary.withValues(alpha: .18))),
+                    LineChartBarData(
+                        spots: yesterday,
+                        isCurved: true,
+                        color: AppColors.navy,
+                        barWidth: 2,
+                        dashArray: [6, 4]),
+                  ],
+                )))));
+    final barCard = Card(
+        child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: SizedBox(
+                height: Responsive.isPhone(context) ? 200 : 300,
+                child: BarChart(BarChartData(
+                  gridData: const FlGridData(show: true),
+                  titlesData: const FlTitlesData(
+                      topTitles: AxisTitles(), rightTitles: AxisTitles()),
+                  borderData: FlBorderData(show: false),
+                  barGroups: [
+                    for (var i = 0; i < week.length; i++)
+                      BarChartGroupData(x: i, barRods: [
+                        BarChartRodData(
+                            toY: week[i],
+                            color: AppColors.primary,
+                            width: 18,
+                            borderRadius: BorderRadius.circular(6))
+                      ])
+                  ],
+                )))));
+    return ListView(padding: Responsive.pagePadding(context), children: [
       if (demo)
         const Card(
             color: Color(0xFFFFF7E6),
+                // explicit dark text: readable in dark mode too
             child: Padding(
                 padding: EdgeInsets.all(10),
                 child: Text(
                     'رسوم تجريبية (Demo) حتى ربط جهاز حقيقي وسجل Firestore.',
-                    style: TextStyle(fontSize: 12)))),
-      const SectionTitle('إنتاج اليوم مقابل أمس (kW)'),
-      Card(
-          child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                  height: 220,
-                  child: LineChart(LineChartData(
-                    gridData: const FlGridData(show: true),
-                    titlesData: const FlTitlesData(
-                        topTitles: AxisTitles(), rightTitles: AxisTitles()),
-                    borderData: FlBorderData(show: false),
-                    lineBarsData: [
-                      LineChartBarData(
-                          spots: today,
-                          isCurved: true,
-                          color: AppColors.primary,
-                          barWidth: 3,
-                          belowBarData: BarAreaData(
-                              show: true,
-                              color: AppColors.primary.withValues(alpha: .18))),
-                      LineChartBarData(
-                          spots: yesterday,
-                          isCurved: true,
-                          color: AppColors.navy,
-                          barWidth: 2,
-                          dashArray: [6, 4]),
-                    ],
-                  ))))),
-      const SectionTitle('إنتاج الأسبوع (kWh)'),
-      Card(
-          child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                  height: 200,
-                  child: BarChart(BarChartData(
-                    gridData: const FlGridData(show: true),
-                    titlesData: const FlTitlesData(
-                        topTitles: AxisTitles(), rightTitles: AxisTitles()),
-                    borderData: FlBorderData(show: false),
-                    barGroups: [
-                      for (var i = 0; i < week.length; i++)
-                        BarChartGroupData(x: i, barRods: [
-                          BarChartRodData(
-                              toY: week[i],
-                              color: AppColors.primary,
-                              width: 18,
-                              borderRadius: BorderRadius.circular(6))
-                        ])
-                    ],
-                  ))))),
+                    style: TextStyle(fontSize: 12, color: Color(0xFF7C4A03))))),
+      if (Responsive.isDesktop(context))
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+              child: Column(children: [
+            const SectionTitle('إنتاج اليوم مقابل أمس (kW)'),
+            lineCard,
+          ])),
+          const SizedBox(width: 16),
+          Expanded(
+              child: Column(children: [
+            const SectionTitle('إنتاج الأسبوع (kWh)'),
+            barCard,
+          ])),
+        ])
+      else ...[
+        const SectionTitle('إنتاج اليوم مقابل أمس (kW)'),
+        lineCard,
+        const SectionTitle('إنتاج الأسبوع (kWh)'),
+        barCard,
+      ],
       const SectionTitle('ملخص الشهر'),
       GridView.count(
-          crossAxisCount: 2,
+          crossAxisCount: Responsive.metricColumns(context),
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-          childAspectRatio: 1.55,
+          childAspectRatio: Responsive.metricAspect(context),
           children: const [
             MetricCard(
                 title: 'إنتاج الشهر',
@@ -110,10 +137,12 @@ class AlertsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final alerts = context.watch<AppState>().alerts;
     if (alerts.isEmpty)
-      return const Center(
-          child: Text('لا تنبيهات. كل شيء يعمل بصورة طبيعية ✅'));
+      return const EmptyState(
+          icon: Icons.check_circle_outline,
+          title: 'لا تنبيهات',
+          message: 'كل شيء يعمل بصورة طبيعية.');
     return ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: Responsive.pagePadding(context),
         itemCount: alerts.length,
         itemBuilder: (_, i) {
           final a = alerts[i];
@@ -126,7 +155,8 @@ class AlertsScreen extends StatelessWidget {
               child: ListTile(
             leading: Icon(Icons.warning_amber, color: color, size: 30),
             title: Text(a.description),
-            subtitle: Text('${a.type} • ${a.severity} • ${a.status}'),
+            subtitle: Text(
+                '${switch (a.severity) { 'critical' => 'حرج', 'warning' => 'تحذير', _ => 'معلومة' }} • ${a.createdAt.day}/${a.createdAt.month} ${a.createdAt.hour}:${a.createdAt.minute.toString().padLeft(2, '0')}'),
           ));
         });
   }

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_state.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/responsive.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
 import '../../services/services.dart';
@@ -15,20 +16,30 @@ class DevicesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     return Scaffold(
       body: state.devices.isEmpty
-          ? const Center(child: Text('لا توجد أجهزة. اضغط + لإضافة منظومة.'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: state.devices.length,
-              itemBuilder: (_, i) {
+          ? const EmptyState(
+              icon: Icons.solar_power,
+              title: 'لا توجد أجهزة',
+              message: 'اضغط «إضافة منظومة» لإضافة أول منظومة تتبع شمسي.')
+          : LayoutBuilder(builder: (context, c) {
+              final cols = c.maxWidth >= 1024
+                  ? 3
+                  : c.maxWidth >= 600
+                      ? 2
+                      : 1;
+              Widget card(int i) {
                 final d = state.devices[i];
                 return Card(
                     child: ListTile(
                   leading: const Icon(Icons.solar_power,
                       color: AppColors.primary, size: 32),
                   title: Text(d.deviceName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Text(
-                      '${d.serialNumber} • ${d.city}\n${d.panelCount} لوح × ${d.panelCapacity}W • ${d.mode.label}'),
+                      '${d.serialNumber} • ${d.city}\n${d.panelCount} لوح × ${d.panelCapacity}W • ${d.mode.label}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis),
                   isThreeLine: true,
                   trailing: Icon(Icons.circle,
                       size: 12,
@@ -41,8 +52,27 @@ class DevicesScreen extends StatelessWidget {
                           builder: (_) =>
                               DeviceDetailsScreen(deviceId: d.deviceId))),
                 ));
-              },
-            ),
+              }
+
+              if (cols == 1) {
+                return ListView.builder(
+                    padding: Responsive.pagePadding(context),
+                    itemCount: state.devices.length,
+                    itemBuilder: (_, i) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: card(i)));
+              }
+              return GridView.builder(
+                padding: Responsive.pagePadding(context),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: cols,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    mainAxisExtent: 104),
+                itemCount: state.devices.length,
+                itemBuilder: (_, i) => card(i),
+              );
+            }),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.push(context,
             MaterialPageRoute(builder: (_) => const AddDeviceScreen())),
@@ -84,6 +114,15 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
   late final _capacity =
       TextEditingController(text: '${widget.existing?.panelCapacity ?? 550}');
   double? _lat, _lng;
+  @override
+  void dispose() {
+    _serial.dispose();
+    _name.dispose();
+    _city.dispose();
+    _panels.dispose();
+    _capacity.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -92,11 +131,12 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                 widget.existing == null ? 'إضافة منظومة' : 'تعديل المنظومة')),
         body: Form(
             key: _form,
-            child: ListView(padding: const EdgeInsets.all(20), children: [
+            child: ResponsivePage(maxWidth: 720, child: ListView(padding: Responsive.pagePadding(context), children: [
               Row(children: [
                 Expanded(
                     child: TextFormField(
                         controller: _serial,
+                        textDirection: TextDirection.ltr,
                         validator: (v) => (v == null || v.trim().isEmpty)
                             ? 'أدخل الرقم التسلسلي'
                             : null,
@@ -129,6 +169,12 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                     child: TextFormField(
                         controller: _panels,
                         keyboardType: TextInputType.number,
+                        validator: (v) {
+                          final n = int.tryParse(v ?? '');
+                          return (n == null || n <= 0 || n > 10000)
+                              ? 'عدد ألواح صحيح (1–10000)'
+                              : null;
+                        },
                         decoration:
                             const InputDecoration(labelText: 'عدد الألواح'))),
                 const SizedBox(width: 12),
@@ -136,6 +182,12 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                     child: TextFormField(
                         controller: _capacity,
                         keyboardType: TextInputType.number,
+                        validator: (v) {
+                          final n = double.tryParse(v ?? '');
+                          return (n == null || n <= 0 || n > 2000)
+                              ? 'قدرة صحيحة بالواط (1–2000)'
+                              : null;
+                        },
                         decoration: const InputDecoration(
                             labelText: 'قدرة اللوح (W)'))),
               ]),
@@ -189,7 +241,7 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                   child: Text(widget.existing == null
                       ? 'حفظ المنظومة'
                       : 'حفظ التعديلات')),
-            ])),
+            ]))),
       );
 }
 
@@ -223,7 +275,7 @@ class DeviceDetailsScreen extends StatelessWidget {
                 }
               }),
       ]),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ResponsivePage(maxWidth: 900, child: ListView(padding: Responsive.pagePadding(context), children: [
         Card(
             child: Padding(
                 padding: const EdgeInsets.all(18),
@@ -255,7 +307,7 @@ class DeviceDetailsScreen extends StatelessWidget {
               state.selectDevice(device.deviceId);
               Navigator.pop(context);
             }),
-      ]),
+      ])),
     );
   }
 
@@ -263,6 +315,10 @@ class DeviceDetailsScreen extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(children: [
         Expanded(child: Text(k, style: const TextStyle(color: Colors.grey))),
-        Text(v, style: const TextStyle(fontWeight: FontWeight.w600))
+        const SizedBox(width: 12),
+        Flexible(
+            child: Text(v,
+                textAlign: TextAlign.end,
+                style: const TextStyle(fontWeight: FontWeight.w600)))
       ]));
 }

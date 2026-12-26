@@ -3,6 +3,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:provider/provider.dart';
 
 import '../../core/app_state.dart';
+import '../../core/widgets/responsive.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
 import '../dashboard/dashboard_screen.dart' show fmt;
@@ -13,14 +14,15 @@ class LiveMonitoringScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final t = state.telemetry;
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return ListView(padding: Responsive.pagePadding(context), children: [
       if (state.demoMode)
         const Card(
             color: Color(0xFFFFF7E6),
+                // explicit dark text: readable in dark mode too
             child: Padding(
                 padding: EdgeInsets.all(10),
                 child: Text('مراقبة محاكاة (Demo) — ليست بيانات جهاز حقيقي.',
-                    style: TextStyle(fontSize: 12)))),
+                    style: TextStyle(fontSize: 12, color: Color(0xFF7C4A03))))),
       Card(
           child: Padding(
               padding: const EdgeInsets.all(14),
@@ -48,8 +50,14 @@ class LiveMonitoringScreen extends StatelessWidget {
       ].map((r) => Card(
           child: ListTile(
               title: Text(r.$1),
-              trailing: Text(r.$2,
-                  style: const TextStyle(fontWeight: FontWeight.bold))))),
+              trailing: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 170),
+                  child: Text(r.$2,
+                      textAlign: TextAlign.end,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style:
+                          const TextStyle(fontWeight: FontWeight.bold)))))),
     ]);
   }
 }
@@ -78,7 +86,7 @@ class ControlScreen extends StatelessWidget {
       OutlinedButton.icon(
         onPressed: () => _run(context, type),
         icon: Icon(icon),
-        label: Text(type.label),
+        label: Text(type.label, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
         style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(54),
             shape: RoundedRectangleBorder(
@@ -89,7 +97,7 @@ class ControlScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final device = state.selected;
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return ListView(padding: Responsive.pagePadding(context), children: [
       Card(
           child: ListTile(
         leading: const Icon(Icons.precision_manufacturing, size: 32),
@@ -106,24 +114,36 @@ class ControlScreen extends StatelessWidget {
       ]),
       const SectionTitle('التحكم اليدوي'),
       GridView.count(
-          crossAxisCount: 2,
+          crossAxisCount: Responsive.controlColumns(context),
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-          childAspectRatio: 2.2,
+          childAspectRatio: Responsive.isPhone(context) ? 2.0 : 2.6,
           children: [
-            _button(context, CommandType.moveRight, Icons.arrow_forward),
-            _button(context, CommandType.moveLeft, Icons.arrow_back),
+            _button(context, CommandType.moveRight, Icons.rotate_right),
+            _button(context, CommandType.moveLeft, Icons.rotate_left),
             _button(context, CommandType.raise, Icons.arrow_upward),
             _button(context, CommandType.lower, Icons.arrow_downward),
           ]),
       const SectionTitle('أوضاع التشغيل'),
-      _button(context, CommandType.windProtection, Icons.air),
-      const SizedBox(height: 10),
-      _button(context, CommandType.cleaning, Icons.cleaning_services),
-      const SizedBox(height: 10),
-      _button(context, CommandType.night, Icons.nightlight),
+      if (Responsive.isPhone(context)) ...[
+        _button(context, CommandType.windProtection, Icons.air),
+        const SizedBox(height: 10),
+        _button(context, CommandType.cleaning, Icons.cleaning_services),
+        const SizedBox(height: 10),
+        _button(context, CommandType.night, Icons.nightlight),
+      ] else
+        Row(children: [
+          Expanded(
+              child: _button(context, CommandType.windProtection, Icons.air)),
+          const SizedBox(width: 10),
+          Expanded(
+              child:
+                  _button(context, CommandType.cleaning, Icons.cleaning_services)),
+          const SizedBox(width: 10),
+          Expanded(child: _button(context, CommandType.night, Icons.nightlight)),
+        ]),
       const SectionTitle('سجل الأوامر'),
       if (state.commandLog.isEmpty) const Text('لا أوامر بعد.'),
       ...state.commandLog.map((c) => Card(

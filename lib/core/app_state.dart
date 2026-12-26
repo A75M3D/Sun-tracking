@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
@@ -37,13 +38,32 @@ class AppState extends ChangeNotifier {
   bool get cloudReady => FirebaseBootstrap.available;
 
   Future<void> load() async {
+    try {
+      await _load();
+    } catch (_) {
+      // Corrupt local state must never block app startup.
+      user = null;
+      devices = [];
+      telemetry = null;
+    }
+    notifyListeners();
+  }
+
+  Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     onboarded = prefs.getBool('onboarded') ?? false;
     demoMode = prefs.getBool('demoMode') ?? true;
     themeMode = ThemeMode.values[prefs.getInt('themeMode') ?? 0];
     final rawUser = prefs.getString('sessionUser');
-    if (rawUser != null)
-      user = AppUser.fromJson(jsonDecode(rawUser) as Map<String, dynamic>);
+    if (rawUser != null) {
+      final restored =
+          AppUser.fromJson(jsonDecode(rawUser) as Map<String, dynamic>);
+      // A stored session is only trusted when Firebase confirms the same
+      // signed-in user; local mode restores the local account session.
+      if (!cloudReady || auth.currentUid == restored.uid) {
+        user = restored.isActive ? restored : null;
+      }
+    }
     final rawDevices = prefs.getStringList('devices') ?? [];
     devices = rawDevices
         .map((e) => SolarDevice.fromJson(jsonDecode(e) as Map<String, dynamic>))
@@ -63,9 +83,8 @@ class AppState extends ChangeNotifier {
       ];
     }
     selectedDeviceId = devices.firstOrNull?.deviceId;
-    _seedAlerts();
+    if (demoMode) _seedAlerts();
     _tick();
-    notifyListeners();
   }
 
   void _seedAlerts() {
@@ -123,12 +142,20 @@ class AppState extends ChangeNotifier {
 
   Future<void> setDemo(bool value) async {
     demoMode = value;
+    if (!value) {
+      telemetry = null;
+      alerts.removeWhere((a) => a.alertId.startsWith('a'));
+    } else {
+      _seedAlerts();
+    }
     _tick();
     await _persist();
     notifyListeners();
   }
 
   String _hash(String v) => sha256.convert(utf8.encode(v)).toString();
+  String _saltedHash(String salt, String password) =>
+      sha256.convert(utf8.encode('$salt:$password')).toString();
 
   Future<String?> signIn(String email, String password) async {
     try {
@@ -138,10 +165,13 @@ class AppState extends ChangeNotifier {
         final prefs = await SharedPreferences.getInstance();
         final raw = prefs.getString('localAccount:$email');
         if (raw == null)
-          return 'لا يوجد حساب محلي بهذا البريد. أنشئ حساباً أولاً أو فعّل Firebase.';
+          return 'بيانات الدخول غير صحيحة';
         final data = jsonDecode(raw) as Map<String, dynamic>;
-        if (data['passwordHash'] != _hash(password))
-          return 'كلمة المرور غير صحيحة';
+        final salt = data['passwordSalt'] as String?;
+        final ok = salt != null
+            ? data['passwordHash'] == _saltedHash(salt, password)
+            : data['passwordHash'] == _hash(password);
+        if (!ok) return 'بيانات الدخول غير صحيحة';
         user = AppUser.fromJson(data);
       }
       if (user != null && !user!.isActive) {
@@ -168,8 +198,15 @@ class AppState extends ChangeNotifier {
             email: email,
             phone: phone);
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('localAccount:$email',
-            jsonEncode({...user!.toJson(), 'passwordHash': _hash(password)}));
+        final salt = base64UrlEncode(
+            List<int>.generate(16, (_) => Random.secure().nextInt(256)));
+        await prefs.setString(
+            'localAccount:$email',
+            jsonEncode({
+              ...user!.toJson(),
+              'passwordSalt': salt,
+              'passwordHash': _saltedHash(salt, password)
+            }));
       }
       await _persist();
       notifyListeners();
@@ -193,8 +230,14 @@ class AppState extends ChangeNotifier {
   Future<void> signOut() async {
     await auth.signOut();
     user = null;
+    devices = [];
+    selectedDeviceId = null;
+    telemetry = null;
+    commandLog.clear();
+    alerts.clear();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('sessionUser');
+    await prefs.remove('devices');
     notifyListeners();
   }
 
@@ -244,7 +287,9 @@ class AppState extends ChangeNotifier {
         simulated: status == 'simulated');
     commandLog.insert(0, cmd);
     if (cloudReady && status != 'simulated') await firestore.saveCommand(cmd);
-    if (status != 'failed' && status != 'duplicate') {
+    if (status != 'failed' &&
+        status != 'duplicate' &&
+        (status == 'sent' || demoMode)) {
       switch (type) {
         case CommandType.moveRight:
           _rotation = (_rotation + 5) % 360;
@@ -255,20 +300,33 @@ class AppState extends ChangeNotifier {
         case CommandType.lower:
           _tilt = (_tilt - 3).clamp(0, 60);
         case CommandType.autoStart:
-          await updateDevice(d.copyWith(mode: OperatingMode.automatic));
+          await _applyMode(d, OperatingMode.automatic, status);
         case CommandType.autoStop:
-          await updateDevice(d.copyWith(mode: OperatingMode.stopped));
+          await _applyMode(d, OperatingMode.stopped, status);
         case CommandType.windProtection:
-          await updateDevice(d.copyWith(mode: OperatingMode.windProtection));
+          await _applyMode(d, OperatingMode.windProtection, status);
         case CommandType.cleaning:
-          await updateDevice(d.copyWith(mode: OperatingMode.cleaning));
+          await _applyMode(d, OperatingMode.cleaning, status);
         case CommandType.night:
-          await updateDevice(d.copyWith(mode: OperatingMode.night));
+          await _applyMode(d, OperatingMode.night, status);
       }
       _tick();
     }
     notifyListeners();
     return status;
+  }
+
+  Future<void> _applyMode(
+      SolarDevice d, OperatingMode mode, String status) async {
+    if (status == 'simulated') {
+      // Simulation changes local demo state only — never Firestore.
+      devices = devices
+          .map((x) => x.deviceId == d.deviceId ? x.copyWith(mode: mode) : x)
+          .toList();
+      await _persist();
+    } else {
+      await updateDevice(d.copyWith(mode: mode));
+    }
   }
 
   @override

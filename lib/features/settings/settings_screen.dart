@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_state.dart';
+import '../../core/widgets/responsive.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
+import '../../services/services.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -15,9 +17,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _ip = TextEditingController();
   final _mqttHost = TextEditingController();
   @override
+  void dispose() {
+    _ip.dispose();
+    _mqttHost.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return ListView(padding: Responsive.pagePadding(context), children: [
       const SectionTitle('المظهر والوضع'),
       Card(
           child: Column(children: [
@@ -48,14 +57,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(children: [
                 TextField(
                     controller: _ip,
+                    textDirection: TextDirection.ltr,
+                    keyboardType: TextInputType.url,
                     decoration: const InputDecoration(
                         labelText: 'عنوان صندوق التحكم',
                         hintText: 'http://192.168.4.1')),
                 const SizedBox(height: 10),
                 FilledButton(
                     onPressed: () async {
-                      state.connection.local.baseUrl = _ip.text.trim();
-                      final status = await state.connection.local.fetchStatus();
+                      final probe = LocalDeviceService(
+                          baseUrl: _ip.text.trim());
+                      final status = await probe.fetchStatus();
+                      if (status != null) {
+                        state.connection.local.baseUrl = _ip.text.trim();
+                      }
                       if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                           content: Text(status == null
@@ -71,6 +86,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(children: [
                 TextField(
                     controller: _mqttHost,
+                    textDirection: TextDirection.ltr,
+                    keyboardType: TextInputType.url,
                     decoration: const InputDecoration(
                         labelText: 'MQTT Broker (TLS)',
                         hintText: 'mqtt.example.com')),
@@ -116,7 +133,7 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final user = state.user;
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return ListView(padding: Responsive.pagePadding(context), children: [
       const Center(child: BrandLogo(size: 76)),
       const SizedBox(height: 14),
       Text(user?.fullName ?? '—',

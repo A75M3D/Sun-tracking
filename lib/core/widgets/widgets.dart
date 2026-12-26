@@ -40,15 +40,24 @@ class MetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(12),
           child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
             Icon(icon, color: color ?? AppColors.primary),
-            const SizedBox(height: 8),
-            Text(value,
-                style:
-                    const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(value,
+                    maxLines: 1,
+                    style: const TextStyle(
+                        fontSize: 19, fontWeight: FontWeight.bold))),
             Text(title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12)),
@@ -66,9 +75,12 @@ class SectionTitle extends StatelessWidget {
         child: Row(children: [
           Container(width: 4, height: 20, color: AppColors.primary),
           const SizedBox(width: 8),
-          Text(text,
-              style:
-                  const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          Expanded(
+              child: Text(text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.bold))),
         ]),
       );
 }
@@ -82,11 +94,12 @@ class SolarPanelVisual extends StatelessWidget {
       required this.elevation});
   final double rotation, tilt, elevation;
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 210,
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, c) => SizedBox(
+            height: (c.maxWidth * 0.45).clamp(170.0, 260.0),
         child: CustomPaint(
-            painter: _PanelPainter(rotation, tilt, elevation),
-            size: Size.infinite),
+                painter: _PanelPainter(rotation, tilt, elevation),
+                size: Size.infinite)),
       );
 }
 
@@ -112,7 +125,7 @@ class _PanelPainter extends CustomPainter {
       ..strokeWidth = 8
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(Offset(cx, groundY), Offset(cx, groundY - 62), post);
-    final double w = size.width * .58, h = 74.0;
+    final double w = (size.width * .58).clamp(180.0, 560.0), h = 74.0;
     final double skew = sin(rotation * pi / 180) * 26;
     final double lift = (tilt / 60) * 34;
     final top = groundY - 62 - h / 2;
@@ -174,3 +187,41 @@ Future<bool> confirmAction(
       ),
     ) ??
     false;
+
+
+class EmptyState extends StatelessWidget {
+  const EmptyState(
+      {super.key, required this.icon, required this.title, this.message});
+  final IconData icon;
+  final String title;
+  final String? message;
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: .14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 42, color: const Color(0xFFD97706)),
+            ),
+            const SizedBox(height: 18),
+            Text(title,
+                textAlign: TextAlign.center,
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            if (message != null) ...[
+              const SizedBox(height: 8),
+              Text(message!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      height: 1.5)),
+            ],
+          ]),
+        ),
+      );
+}

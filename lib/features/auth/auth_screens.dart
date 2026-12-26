@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_state.dart';
+import '../../core/widgets/responsive.dart';
 import '../../core/widgets/widgets.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -29,7 +30,9 @@ class _SplashScreenState extends State<SplashScreen> {
                   end: Alignment.bottomCenter,
                   colors: [Color(0xFF10243A), Color(0xFF1B3A5C)])),
           child: Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
+              child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
             const BrandLogo(size: 104),
             const SizedBox(height: 22),
             const Text('عين الشمس',
@@ -48,7 +51,7 @@ class _SplashScreenState extends State<SplashScreen> {
             const Text('ATTILA – Engineering Industries & Smart Technologies',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white54, fontSize: 11)),
-          ])),
+          ]))),
         ),
       );
 }
@@ -78,7 +81,7 @@ class OnboardingScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(children: [
           Expanded(
-            child: PageView.builder(
+            child: ResponsivePage(maxWidth: 640, child: PageView.builder(
               itemCount: pages.length,
               itemBuilder: (_, i) => Padding(
                 padding: const EdgeInsets.all(32),
@@ -99,14 +102,16 @@ class OnboardingScreen extends StatelessWidget {
                           style: const TextStyle(fontSize: 16, height: 1.6)),
                     ]),
               ),
-            ),
+            )),
           ),
           Padding(
             padding: const EdgeInsets.all(24),
-            child: FilledButton(
+            child: ResponsivePage(
+                maxWidth: 480,
+                child: FilledButton(
               onPressed: () => context.read<AppState>().completeOnboarding(),
               child: const Text('ابدأ الآن'),
-            ),
+            )),
           ),
         ]),
       ),
@@ -122,8 +127,10 @@ class _AuthShell extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
+            padding: Responsive.pagePadding(context),
+            child: ResponsivePage(
+                maxWidth: 480,
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 24),
@@ -142,6 +149,7 @@ class _AuthShell extends StatelessWidget {
                     const SizedBox(height: 14),
                     const Card(
                         color: Color(0xFFFFF7E6),
+                // explicit dark text: readable in dark mode too
                         child: Padding(
                           padding: EdgeInsets.all(12),
                           child: Text(
@@ -151,7 +159,7 @@ class _AuthShell extends StatelessWidget {
                   ],
                   const SizedBox(height: 24),
                   child,
-                ]),
+                ])),
           ),
         ),
       );

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_state.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/responsive.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
 
@@ -18,16 +19,19 @@ class DashboardScreen extends StatelessWidget {
     final device = state.selected;
     final t = state.telemetry;
     if (device == null) {
-      return const Center(
-          child:
-              Text('لا توجد منظومة بعد. أضف منظومتك الأولى من تبويب الأجهزة.'));
+      return const EmptyState(
+          icon: Icons.solar_power,
+          title: 'لا توجد منظومة بعد',
+          message: 'أضف منظومتك الأولى من تبويب الأجهزة لبدء المراقبة والتحكم.');
     }
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return ListView(padding: Responsive.pagePadding(context), children: [
       Row(children: [
         Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(device.deviceName,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style:
                   const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
           Text('${device.city} • ${device.serialNumber}',
@@ -46,12 +50,15 @@ class DashboardScreen extends StatelessWidget {
             padding: EdgeInsets.only(top: 10),
             child: Card(
                 color: Color(0xFFFFF7E6),
+                // explicit dark text: readable in dark mode too
                 child: Padding(
                     padding: EdgeInsets.all(10),
                     child: Text(
                         'وضع تجريبي Demo: البيانات المعروضة محاكاة وليست قراءات جهاز حقيقي.',
                         style: TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600))))),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF7C4A03)))))),
       const SizedBox(height: 12),
       Card(
           child: Padding(
@@ -61,21 +68,19 @@ class DashboardScreen extends StatelessWidget {
                     rotation: t?.rotationAngle ?? 0,
                     tilt: t?.tiltAngle ?? 0,
                     elevation: t?.solarElevation ?? 0),
-                Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _Angle(
+                Row(children: [
+                      Expanded(child: _Angle(
                           label: 'الدوران',
-                          value: '${fmt(t?.rotationAngle ?? 0, 0)}°'),
-                      _Angle(
+                          value: '${fmt(t?.rotationAngle ?? 0, 0)}°')),
+                      Expanded(child: _Angle(
                           label: 'الميل',
-                          value: '${fmt(t?.tiltAngle ?? 0, 0)}°'),
-                      _Angle(
+                          value: '${fmt(t?.tiltAngle ?? 0, 0)}°')),
+                      Expanded(child: _Angle(
                           label: 'سمت الشمس',
-                          value: '${fmt(t?.solarAzimuth ?? 0, 0)}°'),
-                      _Angle(
+                          value: '${fmt(t?.solarAzimuth ?? 0, 0)}°')),
+                      Expanded(child: _Angle(
                           label: 'ارتفاع الشمس',
-                          value: '${fmt(t?.solarElevation ?? 0, 0)}°'),
+                          value: '${fmt(t?.solarElevation ?? 0, 0)}°')),
                     ]),
                 const SizedBox(height: 8),
                 Text(
@@ -86,12 +91,12 @@ class DashboardScreen extends StatelessWidget {
               ]))),
       const SectionTitle('الطاقة'),
       GridView.count(
-          crossAxisCount: 2,
+          crossAxisCount: Responsive.metricColumns(context),
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-          childAspectRatio: 1.55,
+          childAspectRatio: Responsive.metricAspect(context),
           children: [
             MetricCard(
                 title: 'القدرة الحالية',
@@ -112,12 +117,12 @@ class DashboardScreen extends StatelessWidget {
           ]),
       const SectionTitle('البطارية والبيئة'),
       GridView.count(
-          crossAxisCount: 2,
+          crossAxisCount: Responsive.metricColumns(context),
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-          childAspectRatio: 1.55,
+          childAspectRatio: Responsive.metricAspect(context),
           children: [
             MetricCard(
                 title: 'نسبة الشحن',
@@ -148,8 +153,15 @@ class _Angle extends StatelessWidget {
   final String label, value;
   @override
   Widget build(BuildContext context) => Column(children: [
-        Text(value,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-        Text(label, style: const TextStyle(fontSize: 11)),
+        FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value,
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+        Text(label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11)),
       ]);
 }
