@@ -19,7 +19,7 @@ void main() {
     expect(tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity).last).opacity, 0);
     await tester.pump(const Duration(milliseconds: 4300));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('ثبّت Sun-Tracker على جهازك'), findsOneWidget);
+    expect(find.text('ثبّت ATTILA-Sun Tracking System على جهازك'), findsOneWidget);
     expect(find.text('تثبيت التطبيق'), findsOneWidget);
     await tester.tap(find.text('لاحقاً'));
     await tester.pump(const Duration(milliseconds: 600));

@@ -27,9 +27,9 @@ Future<void> _install(BuildContext context) async {
       title: Text('تثبيت التطبيق'.tr, textAlign: TextAlign.center),
       content: Text(
         state.isIOS
-            ? 'لتثبيت «Sun-Tracker» على الشاشة الرئيسية:\n\n1. اضغط زر المشاركة في متصفح سفاري.\n2. اختر «إضافة إلى الشاشة الرئيسية».\n3. اضغط «إضافة».'
+            ? 'لتثبيت «ATTILA-Sun Tracking System» على الشاشة الرئيسية:\n\n1. اضغط زر المشاركة في متصفح سفاري.\n2. اختر «إضافة إلى الشاشة الرئيسية».\n3. اضغط «إضافة».'
                 .tr
-            : 'لتثبيت «Sun-Tracker» على جهازك:\n\n1. افتح قائمة المتصفح (⋮).\n2. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n3. أكّد التثبيت.'
+            : 'لتثبيت «ATTILA-Sun Tracking System» على جهازك:\n\n1. افتح قائمة المتصفح (⋮).\n2. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n3. أكّد التثبيت.'
                 .tr,
         textAlign: TextAlign.start,
       ),
@@ -96,7 +96,7 @@ class InstallAppSettingsCard extends StatelessWidget {
             children: [
               SectionTitle('تثبيت التطبيق'.tr,
                   subtitle:
-                      'ثبّت «Sun-Tracker» على جهازك لفتحه كتطبيق مستقل بلا متصفح.'
+                      'ثبّت «ATTILA-Sun Tracking System» على جهازك لفتحه كتطبيق مستقل بلا متصفح.'
                           .tr),
               AppCard(
                 padding: const EdgeInsets.all(20),
@@ -110,7 +110,7 @@ class InstallAppSettingsCard extends StatelessWidget {
                           child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Sun-Tracker – عين الشمس',
+                                Text('ATTILA-Sun Tracking System – عين الشمس'.tr,
                                     style:
                                         Theme.of(context).textTheme.titleSmall),
                                 Text(
@@ -249,7 +249,7 @@ class _InstallAppPopupState extends State<InstallAppPopup> {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
-                                          'ثبّت Sun-Tracker على جهازك'.tr,
+                                          'ثبّت ATTILA-Sun Tracking System على جهازك'.tr,
                                           style: const TextStyle(
                                               fontFamily: 'Cairo',
                                               color: Colors.white,
@@ -258,7 +258,7 @@ class _InstallAppPopupState extends State<InstallAppPopup> {
                                               height: 1.3)),
                                       const SizedBox(height: 4),
                                       Text(
-                                          'افتحه كتطبيق مستقل بسرعة، ويعمل دون اتصال بعد أول فتح.'
+                                          'نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'
                                               .tr,
                                           style: const TextStyle(
                                               fontFamily: 'Cairo',

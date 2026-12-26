@@ -248,7 +248,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const SizedBox(height: 20),
       Center(
         child: Text(
-            'Sun-Tracker – عين الشمس\nATTILA – Engineering Industries & Smart Technologies'.tr,
+            'ATTILA-Sun Tracking System – عين الشمس\nنظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'.tr,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall),
       ),

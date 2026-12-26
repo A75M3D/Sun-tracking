@@ -641,6 +641,17 @@ const Map<String, String> _arToEn = {
   '−3° ميل': '−3° tilt',
   '−5° دوران': '−5° rotation',
   'تثبيت التطبيق': 'Install app',
+  'ATTILA-Sun Tracking System – عين الشمس\nنظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.':
+      "ATTILA-Sun Tracking System – Eye of the Sun\nATTILA's smart solar-tracking system: panels follow the sun for continuous energy, with live monitoring and control.",
+  'ثبّت «ATTILA-Sun Tracking System» على جهازك لفتحه كتطبيق مستقل بلا متصفح.': 'Install “ATTILA-Sun Tracking System” on your device to open it as a standalone app, no browser needed.',
+  'لتثبيت «ATTILA-Sun Tracking System» على جهازك:\n\n1. افتح قائمة المتصفح (⋮).\n2. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n3. أكّد التثبيت.': 'To install “ATTILA-Sun Tracking System” on your device:\n\n1. Open the browser menu (⋮).\n2. Choose “Install app” or “Add to Home Screen”.\n3. Confirm the installation.',
+  'لتثبيت «ATTILA-Sun Tracking System» على الشاشة الرئيسية:\n\n1. اضغط زر المشاركة في متصفح سفاري.\n2. اختر «إضافة إلى الشاشة الرئيسية».\n3. اضغط «إضافة».': 'To install “ATTILA-Sun Tracking System” on your Home Screen:\n\n1. Tap the Share button in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap “Add”.',
+  'نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.':
+      "ATTILA's smart solar-tracking system: panels follow the sun for continuous energy, with live monitoring and control.",
+  'ثبّت ATTILA-Sun Tracking System على جهازك':
+      'Install ATTILA-Sun Tracking System on your device',
+  'ATTILA-Sun Tracking System – عين الشمس':
+      'ATTILA-Sun Tracking System – Eye of the Sun',
   'تثبيت': 'Install',
   'ثبّت Sun-Tracker على جهازك': 'Install Sun-Tracker on your device',
   'افتحه كتطبيق مستقل بسرعة، ويعمل دون اتصال بعد أول فتح.':

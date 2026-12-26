@@ -80,7 +80,7 @@ class BrandWordmark extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Sun-Tracker',
+              Text(compact ? 'Sun-Tracker' : 'ATTILA-Sun Tracking System',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -88,8 +88,8 @@ class BrandWordmark extends StatelessWidget {
                       fontSize: compact ? 15.5 : 21,
                       fontWeight: FontWeight.w800,
                       height: 1.2)),
-              Text('عين الشمس • ATTILA'.tr,
-                  maxLines: 1,
+              Text(compact ? 'عين الشمس • ATTILA'.tr : 'نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'.tr,
+                  maxLines: compact ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                       color: onDark

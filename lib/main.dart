@@ -44,7 +44,7 @@ class SunTrackingApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return MaterialApp(
-      title: 'Sun-Tracker – عين الشمس'.tr,
+      title: 'ATTILA-Sun Tracking System – عين الشمس'.tr,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),

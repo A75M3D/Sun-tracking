@@ -133,21 +133,23 @@ class _SplashScreenState extends State<SplashScreen>
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         const BrandLogo(size: 104, onDark: true),
                         const SizedBox(height: 24),
-                        const Text('Sun-Tracker',
+                        const Text('ATTILA-Sun Tracking System',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 40,
+                                fontSize: 30,
                                 fontWeight: FontWeight.w800,
                                 height: 1.2,
                                 shadows: [
                                   Shadow(color: Colors.black54, blurRadius: 18)
                                 ])),
                         const SizedBox(height: 6),
-                        Text('عين الشمس • ATTILA'.tr,
+                        Text('نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'.tr,
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                                 color: Color(0xFFFBBF24),
-                                fontSize: 13,
-                                letterSpacing: 4,
+                                fontSize: 14,
+                                height: 1.6,
                                 fontWeight: FontWeight.w800)),
                         const SizedBox(height: 12),
                         Text('حركة ذكية.. وطاقة مستمرة'.tr,
@@ -472,10 +474,14 @@ class _AuthShell extends StatelessWidget {
               if (!wide) ...[
                 const Center(child: BrandLogo(size: 76)),
                 const SizedBox(height: 16),
-                const Text('Sun-Tracker',
+                const Text('ATTILA-Sun Tracking System',
                     textAlign: TextAlign.center,
                     style:
-                        TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+                        TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                Text('نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'.tr,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13.5, height: 1.6, color: context.mutedColor)),
                 const SizedBox(height: 24),
               ],
               if (onBack != null)
