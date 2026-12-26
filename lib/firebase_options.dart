@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart';
 ///     --dart-define=FIREBASE_APP_ID=... \
 ///     --dart-define=FIREBASE_MESSAGING_SENDER_ID=...
 /// For Android production, add `android/app/google-services.json`
-/// (package com.attila.sun_tracking_mobile) via `flutterfire configure`;
+/// (package com.attila.sun_tracking) via `flutterfire configure`;
 /// native config then takes precedence and no dart-defines are needed.
 class DefaultFirebaseOptions {
   static const projectId = 'sun-tracking-system-96737';

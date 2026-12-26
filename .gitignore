@@ -46,7 +46,6 @@ app.*.map.json
 
 # Secrets / local config
 .env
-google-services.json
 GoogleService-Info.plist
 *.keystore
 key.properties

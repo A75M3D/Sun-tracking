@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "122699834888",
+    "project_id": "sun-tracking-system-96737",
+    "storage_bucket": "sun-tracking-system-96737.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:122699834888:android:e3af73daab778d7d88d3bd",
+        "android_client_info": {
+          "package_name": "com.attila.sun_tracking"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDsMnmK_iBolu1xOSbY1r9MVbSnNM7KX4A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
