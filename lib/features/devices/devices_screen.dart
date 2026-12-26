@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -23,7 +24,8 @@ class DevicesScreen extends StatelessWidget {
         PageHeader(
           eyebrow: 'المنظومات'.tr,
           title: 'أجهزتي'.tr,
-          subtitle: '${state.devices.length} منظومة تتبع شمسي مرتبطة بحسابك.'.tr,
+          subtitle:
+              '${state.devices.length} منظومة تتبع شمسي مرتبطة بحسابك.'.tr,
           trailing: phone
               ? null
               : FilledButton.icon(
@@ -172,8 +174,7 @@ class QrScannerScreen extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: Colors.black,
           foregroundColor: Colors.white,
-          title:
-              Text('مسح رمز QR'.tr, style: TextStyle(color: Colors.white)),
+          title: Text('مسح رمز QR'.tr, style: TextStyle(color: Colors.white)),
         ),
         body: Stack(fit: StackFit.expand, children: [
           MobileScanner(onDetect: (capture) {
@@ -223,11 +224,54 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
       TextEditingController(text: '${widget.existing?.panelCount ?? 12}');
   late final _capacity =
       TextEditingController(text: '${widget.existing?.panelCapacity ?? 550}');
-  double? _lat, _lng;
+  late final _latController = TextEditingController(
+      text: widget.existing?.latitude?.toStringAsFixed(5) ?? '');
+  late final _lngController = TextEditingController(
+      text: widget.existing?.longitude?.toStringAsFixed(5) ?? '');
   bool _busy = false;
+  bool _locating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Automatic location: ask the browser/device once when this screen is
+    // opened (only when no coordinates are already saved). Manual entry
+    // below is a fallback, never the primary path.
+    if (kIsWeb && widget.existing?.latitude == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _detectLocation(auto: true);
+      });
+    }
+  }
+
+  Future<void> _detectLocation({bool auto = false}) async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    final result = await LocationService().current();
+    if (!mounted) return;
+    setState(() => _locating = false);
+    if (!result.ok) {
+      showAppSnack(context, result.message, error: true);
+      return;
+    }
+    setState(() {
+      _latController.text = result.position!.latitude.toStringAsFixed(5);
+      _lngController.text = result.position!.longitude.toStringAsFixed(5);
+    });
+    if (!auto) showAppSnack(context, 'تم تحديد الموقع بنجاح'.tr);
+  }
+
   @override
   void dispose() {
-    for (final c in [_serial, _name, _city, _panels, _capacity]) {
+    for (final c in [
+      _serial,
+      _name,
+      _city,
+      _panels,
+      _capacity,
+      _latController,
+      _lngController
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -244,8 +288,8 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
       deviceName: _name.text.trim(),
       ownerId: state.user?.uid ?? '',
       city: _city.text.trim(),
-      latitude: _lat ?? widget.existing?.latitude,
-      longitude: _lng ?? widget.existing?.longitude,
+      latitude: double.tryParse(_latController.text.trim()),
+      longitude: double.tryParse(_lngController.text.trim()),
       panelCount: int.tryParse(_panels.text) ?? 0,
       panelCapacity: double.tryParse(_capacity.text) ?? 0,
       connected: widget.existing?.connected ?? false,
@@ -263,8 +307,9 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-            title: Text(
-                widget.existing == null ? 'إضافة منظومة'.tr : 'تعديل المنظومة'.tr)),
+            title: Text(widget.existing == null
+                ? 'إضافة منظومة'.tr
+                : 'تعديل المنظومة'.tr)),
         body: Form(
           key: _form,
           child: ResponsivePage(
@@ -272,8 +317,9 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
             child:
                 ListView(padding: Responsive.pagePadding(context), children: [
               PageHeader(
-                title:
-                    widget.existing == null ? 'منظومة جديدة'.tr : 'تعديل المنظومة'.tr,
+                title: widget.existing == null
+                    ? 'منظومة جديدة'.tr
+                    : 'تعديل المنظومة'.tr,
                 subtitle:
                     'أدخل بيانات صندوق التحكم والألواح كما هي على الملصق.'.tr,
               ),
@@ -366,25 +412,66 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                       ]),
                       const SizedBox(height: 16),
                       OutlinedButton.icon(
-                        icon: const Icon(Icons.my_location_outlined),
-                        label: Text(_lat == null
-                            ? 'تحديد الموقع الجغرافي'.tr
-                            : 'الموقع: ${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)}'.tr),
-                        onPressed: () async {
-                          final pos = await LocationService().current();
-                          if (!context.mounted) return;
-                          if (pos == null) {
-                            showAppSnack(
-                                context, 'تعذر تحديد الموقع. فعّل إذن الموقع.'.tr,
-                                error: true);
-                          } else {
-                            setState(() {
-                              _lat = pos.latitude;
-                              _lng = pos.longitude;
-                            });
-                          }
-                        },
+                        icon: _locating
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2.4))
+                            : const Icon(Icons.my_location_outlined),
+                        label: Text(_locating
+                            ? 'جارٍ تحديد الموقع…'.tr
+                            : 'تحديد الموقع الجغرافي'.tr),
+                        onPressed: _locating ? null : () => _detectLocation(),
                       ),
+                      const SizedBox(height: 16),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text('أو أدخل الإحداثيات يدوياً'.tr,
+                            style: Theme.of(context).textTheme.titleSmall),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        Expanded(
+                            child: TextFormField(
+                                controller: _latController,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                        decimal: true, signed: true),
+                                textDirection: TextDirection.ltr,
+                                validator: (v) {
+                                  if (v == null || v.trim().isEmpty)
+                                    return null;
+                                  final n = double.tryParse(v.trim());
+                                  return (n == null || n < -90 || n > 90)
+                                      ? 'قيمة بين -90 و90'.tr
+                                      : null;
+                                },
+                                decoration: InputDecoration(
+                                    labelText: 'خط العرض'.tr,
+                                    hintText: '15.50070',
+                                    prefixIcon: Icon(Icons.explore_outlined)))),
+                        const SizedBox(width: 12),
+                        Expanded(
+                            child: TextFormField(
+                                controller: _lngController,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                        decimal: true, signed: true),
+                                textDirection: TextDirection.ltr,
+                                validator: (v) {
+                                  if (v == null || v.trim().isEmpty)
+                                    return null;
+                                  final n = double.tryParse(v.trim());
+                                  return (n == null || n < -180 || n > 180)
+                                      ? 'قيمة بين -180 و180'.tr
+                                      : null;
+                                },
+                                decoration: InputDecoration(
+                                    labelText: 'خط الطول'.tr,
+                                    hintText: '32.55990',
+                                    prefixIcon: Icon(Icons.explore_outlined)))),
+                      ]),
                     ]),
               ),
               const SizedBox(height: 20),
@@ -397,8 +484,9 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                         child: CircularProgressIndicator(
                             strokeWidth: 2.6, color: AppColors.navy))
                     : const Icon(Icons.save_outlined),
-                label: Text(
-                    widget.existing == null ? 'حفظ المنظومة'.tr : 'حفظ التعديلات'.tr),
+                label: Text(widget.existing == null
+                    ? 'حفظ المنظومة'.tr
+                    : 'حفظ التعديلات'.tr),
               ),
             ]),
           ),
@@ -536,8 +624,9 @@ class DeviceDetailsScreen extends StatelessWidget {
             icon: Icon(isActive
                 ? Icons.check_circle_outline
                 : Icons.dashboard_outlined),
-            label: Text(
-                isActive ? 'هذه هي المنظومة النشطة'.tr : 'تعيين كمنظومة نشطة'.tr),
+            label: Text(isActive
+                ? 'هذه هي المنظومة النشطة'.tr
+                : 'تعيين كمنظومة نشطة'.tr),
             onPressed: isActive
                 ? null
                 : () {

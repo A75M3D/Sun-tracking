@@ -39,7 +39,8 @@ class EmailNotVerifiedException implements Exception {
 /// Arabic, user-safe messages for Firebase Auth errors.
 String arabicAuthError(Object e) {
   if (e is EmailNotVerifiedException) {
-    return 'بريدك الإلكتروني غير مؤكد بعد. افتح رابط التأكيد المرسل إلى ${e.email} ثم سجل الدخول.'.tr;
+    return 'بريدك الإلكتروني غير مؤكد بعد. افتح رابط التأكيد المرسل إلى ${e.email} ثم سجل الدخول.'
+        .tr;
   }
   if (e is FirebaseAuthException) {
     return switch (e.code) {
@@ -50,7 +51,8 @@ String arabicAuthError(Object e) {
         'بيانات الدخول غير صحيحة. تحقق من البريد وكلمة المرور.'.tr,
       'email-already-in-use' =>
         'هذا البريد مسجل بالفعل. سجل الدخول أو استعد كلمة المرور.'.tr,
-      'weak-password' => 'كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل مع أرقام.'.tr,
+      'weak-password' =>
+        'كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل مع أرقام.'.tr,
       'too-many-requests' => 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.'.tr,
       'network-request-failed' =>
         'تعذر الاتصال بالشبكة. تحقق من الإنترنت وحاول مجدداً.'.tr,
@@ -96,8 +98,7 @@ class AuthService {
     if (fixes.isNotEmpty) {
       await ref.update(fixes);
       user = user.copyWith(
-          emailVerified: true,
-          role: owner ? UserRole.admin : user.role);
+          emailVerified: true, role: owner ? UserRole.admin : user.role);
     }
     return user;
   }
@@ -270,15 +271,72 @@ class NotificationService {
   }
 }
 
+enum LocationFailure {
+  serviceDisabled,
+  permissionDenied,
+  permissionBlocked,
+  timeout,
+  unavailable
+}
+
+class LocationResult {
+  const LocationResult.success(this.position) : failure = null;
+  const LocationResult.failure(this.failure) : position = null;
+  final Position? position;
+  final LocationFailure? failure;
+  bool get ok => position != null;
+  String get message => switch (failure) {
+        LocationFailure.serviceDisabled =>
+          'خدمة الموقع مغلقة في الجهاز. فعّل GPS ثم حاول مجدداً، أو أدخل المدينة والإحداثيات يدوياً.'
+              .tr,
+        LocationFailure.permissionDenied =>
+          'تم رفض إذن الموقع. اضغط الزر مجدداً واختر «السماح»، أو أدخل الموقع يدوياً.'
+              .tr,
+        LocationFailure.permissionBlocked =>
+          'إذن الموقع محظور لهذا الموقع في المتصفح. افتح إعدادات الموقع بجانب شريط العنوان وفعّل «الموقع»، ثم حدّث الصفحة، أو أدخل الموقع يدوياً.'
+              .tr,
+        LocationFailure.timeout =>
+          'انتهت مهلة تحديد الموقع. قرّب من نافذة أو فعّل GPS وحاول مجدداً، أو أدخل الموقع يدوياً.'
+              .tr,
+        _ =>
+          'تعذر تحديد الموقع الآن. تحقق من إذن الموقع والاتصال، أو أدخل المدينة والإحداثيات يدوياً.'
+              .tr,
+      };
+}
+
 class LocationService {
-  Future<Position?> current() async {
-    if (!await Geolocator.isLocationServiceEnabled()) return null;
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied)
-      permission = await Geolocator.requestPermission();
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) return null;
-    return Geolocator.getCurrentPosition();
+  Future<LocationResult> current() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        return const LocationResult.failure(LocationFailure.serviceDisabled);
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.deniedForever) {
+        return const LocationResult.failure(LocationFailure.permissionBlocked);
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.unableToDetermine) {
+        return const LocationResult.failure(LocationFailure.permissionDenied);
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+      return LocationResult.success(position);
+    } on LocationServiceDisabledException {
+      return const LocationResult.failure(LocationFailure.serviceDisabled);
+    } on PermissionDeniedException {
+      return const LocationResult.failure(LocationFailure.permissionBlocked);
+    } on TimeoutException {
+      return const LocationResult.failure(LocationFailure.timeout);
+    } catch (_) {
+      return const LocationResult.failure(LocationFailure.unavailable);
+    }
   }
 }
 

@@ -428,6 +428,23 @@ const Map<String, String> _arToEn = {
       'Could not update the user. Check permissions and your connection.',
   'تعذر تحديد الموقع. فعّل إذن الموقع.':
       'Could not determine your location. Enable location permission.',
+  'خدمة الموقع مغلقة في الجهاز. فعّل GPS ثم حاول مجدداً، أو أدخل المدينة والإحداثيات يدوياً.':
+      'Location services are off on this device. Turn on GPS and try again, or enter the city and coordinates manually.',
+  'تم رفض إذن الموقع. اضغط الزر مجدداً واختر «السماح»، أو أدخل الموقع يدوياً.':
+      'Location permission was denied. Tap the button again and choose Allow, or enter the location manually.',
+  'إذن الموقع محظور لهذا الموقع في المتصفح. افتح إعدادات الموقع بجانب شريط العنوان وفعّل «الموقع»، ثم حدّث الصفحة، أو أدخل الموقع يدوياً.':
+      'Location is blocked for this site in your browser. Open site settings beside the address bar, allow Location, refresh the page, or enter the location manually.',
+  'انتهت مهلة تحديد الموقع. قرّب من نافذة أو فعّل GPS وحاول مجدداً، أو أدخل الموقع يدوياً.':
+      'Location timed out. Move near a window or turn on GPS and try again, or enter the location manually.',
+  'تعذر تحديد الموقع الآن. تحقق من إذن الموقع والاتصال، أو أدخل المدينة والإحداثيات يدوياً.':
+      'Could not determine your location now. Check location permission and connection, or enter the city and coordinates manually.',
+  'أو أدخل الإحداثيات يدوياً': 'Or enter coordinates manually',
+  'خط العرض': 'Latitude',
+  'خط الطول': 'Longitude',
+  'قيمة بين -90 و90': 'Value between -90 and 90',
+  'قيمة بين -180 و180': 'Value between -180 and 180',
+  'جارٍ تحديد الموقع…': 'Detecting location…',
+  'تم تحديد الموقع بنجاح': 'Location detected successfully',
   'تعذر تحميل بيانات المنصة. تحقق من الاتصال وصلاحيات الأدمن.':
       'Could not load platform data. Check your connection and admin permissions.',
   'تعذر حفظ الإعدادات.': 'Could not save settings.',
@@ -643,9 +660,12 @@ const Map<String, String> _arToEn = {
   'تثبيت التطبيق': 'Install app',
   'ATTILA-Sun Tracking System – عين الشمس\nنظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.':
       "ATTILA-Sun Tracking System – Eye of the Sun\nATTILA's smart solar-tracking system: panels follow the sun for continuous energy, with live monitoring and control.",
-  'ثبّت «ATTILA-Sun Tracking System» على جهازك لفتحه كتطبيق مستقل بلا متصفح.': 'Install “ATTILA-Sun Tracking System” on your device to open it as a standalone app, no browser needed.',
-  'لتثبيت «ATTILA-Sun Tracking System» على جهازك:\n\n1. افتح قائمة المتصفح (⋮).\n2. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n3. أكّد التثبيت.': 'To install “ATTILA-Sun Tracking System” on your device:\n\n1. Open the browser menu (⋮).\n2. Choose “Install app” or “Add to Home Screen”.\n3. Confirm the installation.',
-  'لتثبيت «ATTILA-Sun Tracking System» على الشاشة الرئيسية:\n\n1. اضغط زر المشاركة في متصفح سفاري.\n2. اختر «إضافة إلى الشاشة الرئيسية».\n3. اضغط «إضافة».': 'To install “ATTILA-Sun Tracking System” on your Home Screen:\n\n1. Tap the Share button in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap “Add”.',
+  'ثبّت «ATTILA-Sun Tracking System» على جهازك لفتحه كتطبيق مستقل بلا متصفح.':
+      'Install “ATTILA-Sun Tracking System” on your device to open it as a standalone app, no browser needed.',
+  'لتثبيت «ATTILA-Sun Tracking System» على جهازك:\n\n1. افتح قائمة المتصفح (⋮).\n2. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n3. أكّد التثبيت.':
+      'To install “ATTILA-Sun Tracking System” on your device:\n\n1. Open the browser menu (⋮).\n2. Choose “Install app” or “Add to Home Screen”.\n3. Confirm the installation.',
+  'لتثبيت «ATTILA-Sun Tracking System» على الشاشة الرئيسية:\n\n1. اضغط زر المشاركة في متصفح سفاري.\n2. اختر «إضافة إلى الشاشة الرئيسية».\n3. اضغط «إضافة».':
+      'To install “ATTILA-Sun Tracking System” on your Home Screen:\n\n1. Tap the Share button in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap “Add”.',
   'نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.':
       "ATTILA's smart solar-tracking system: panels follow the sun for continuous energy, with live monitoring and control.",
   'ثبّت ATTILA-Sun Tracking System على جهازك':
@@ -660,10 +680,15 @@ const Map<String, String> _arToEn = {
   'إغلاق': 'Close',
   'تم تثبيت التطبيق على جهازك': 'The app was installed on your device',
   'حسناً': 'OK',
-  'ثبّت «عين الشمس» على جهازك لفتحه كتطبيق مستقل بلا متصفح.': 'Install “Eye of the Sun” on your device to open it as a standalone app, no browser needed.',
+  'ثبّت «عين الشمس» على جهازك لفتحه كتطبيق مستقل بلا متصفح.':
+      'Install “Eye of the Sun” on your device to open it as a standalone app, no browser needed.',
   'عين الشمس – SUN TRACKING': 'Eye of the Sun – SUN TRACKING',
-  'على آيفون/آيباد: مشاركة ← إضافة إلى الشاشة الرئيسية': 'On iPhone/iPad: Share → Add to Home Screen',
-  'يعمل دون اتصال بعد أول فتح، ويُحدَّث تلقائياً': 'Works offline after the first open and updates automatically',
-  'لتثبيت «عين الشمس» على الشاشة الرئيسية:\n\n1. اضغط زر المشاركة في متصفح سفاري.\n2. اختر «إضافة إلى الشاشة الرئيسية».\n3. اضغط «إضافة».': 'To install “Eye of the Sun” on your Home Screen:\n\n1. Tap the Share button in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap “Add”.',
-  'لتثبيت «عين الشمس» على جهازك:\n\n1. افتح قائمة المتصفح (⋮).\n2. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n3. أكّد التثبيت.': 'To install “Eye of the Sun” on your device:\n\n1. Open the browser menu (⋮).\n2. Choose “Install app” or “Add to Home Screen”.\n3. Confirm the installation.',
+  'على آيفون/آيباد: مشاركة ← إضافة إلى الشاشة الرئيسية':
+      'On iPhone/iPad: Share → Add to Home Screen',
+  'يعمل دون اتصال بعد أول فتح، ويُحدَّث تلقائياً':
+      'Works offline after the first open and updates automatically',
+  'لتثبيت «عين الشمس» على الشاشة الرئيسية:\n\n1. اضغط زر المشاركة في متصفح سفاري.\n2. اختر «إضافة إلى الشاشة الرئيسية».\n3. اضغط «إضافة».':
+      'To install “Eye of the Sun” on your Home Screen:\n\n1. Tap the Share button in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap “Add”.',
+  'لتثبيت «عين الشمس» على جهازك:\n\n1. افتح قائمة المتصفح (⋮).\n2. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n3. أكّد التثبيت.':
+      'To install “Eye of the Sun” on your device:\n\n1. Open the browser menu (⋮).\n2. Choose “Install app” or “Add to Home Screen”.\n3. Confirm the installation.',
 };
