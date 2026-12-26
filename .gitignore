@@ -50,3 +50,6 @@ GoogleService-Info.plist
 *.keystore
 key.properties
 android/local.properties
+
+# Golden test failure artifacts
+test/failures/

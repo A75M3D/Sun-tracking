@@ -2,8 +2,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
+    // Email verification is mandatory: platform data requires a
+    // Firebase-verified email, enforced server-side (not just in UI).
+    function verified() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
     function userDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
-    function isActive() { return signedIn() && userDoc().isActive == true; }
+    function isActive() { return verified() && userDoc().isActive == true; }
     function isAdmin() {
       return isActive() && (userDoc().role == 'admin'
         || request.auth.token.email == 'ahmedmohammed1ab@gmail.com');
@@ -22,13 +27,13 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
       // Role can never be self-escalated: new users are always customer.
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.role == 'customer'
         && request.resource.data.isActive == true;
       allow update: if isAdmin()
-        || (signedIn() && request.auth.uid == uid
+        || (verified() && request.auth.uid == uid
             && request.resource.data.role == resource.data.role
             && request.resource.data.isActive == resource.data.isActive);
       allow delete: if isAdmin();
@@ -66,12 +71,16 @@ service cloud.firestore {
     }
 
     match /notifications/{docId} {
-      allow read, update: if signedIn() && resource.data.userId == request.auth.uid;
+      allow read, update: if verified() && resource.data.userId == request.auth.uid;
       allow create, delete: if isAdmin();
     }
 
     match /maintenance/{docId} {
       allow read, write: if isTechnician();
+    }
+
+    match /activityLog/{docId} {
+      allow read, create, update, delete: if isAdmin();
     }
 
     match /systemSettings/{docId} {

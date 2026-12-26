@@ -31,7 +31,8 @@ class DefaultFirebaseOptions {
       projectId: projectId,
       authDomain: '$projectId.firebaseapp.com',
       storageBucket: '$projectId.firebasestorage.app',
-      measurementId: kIsWeb && _measurementId.isNotEmpty ? _measurementId : null,
+      measurementId:
+          kIsWeb && _measurementId.isNotEmpty ? _measurementId : null,
     );
   }
 }

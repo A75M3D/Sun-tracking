@@ -16,6 +16,11 @@ class AppState extends ChangeNotifier {
   }
   final auth = AuthService();
   final firestore = FirestoreService();
+  final adminService = AdminService();
+
+  /// Owner admin identity mirrored from firestore.rules.
+  static const adminEmail = 'ahmedmohammed1ab@gmail.com';
+  static const verifySentinel = '__verify_email__';
   final connection = DeviceConnectionService();
   late final commands = CommandService(connection);
   final telemetryService = TelemetryService();
@@ -24,6 +29,18 @@ class AppState extends ChangeNotifier {
   bool demoMode = true;
   bool onboarded = false;
   AppUser? user;
+
+  /// Explicit simulation session (no account, no real data access).
+  bool demoSession = false;
+
+  /// Email awaiting verification, when sign-in/register was blocked.
+  String? pendingVerificationEmail;
+
+  bool get isAdmin =>
+      user != null &&
+      (demoSession ||
+          (user!.emailVerified &&
+              (user!.role.isAdmin || user!.email == adminEmail)));
   List<SolarDevice> devices = [];
   String? selectedDeviceId;
   Telemetry? telemetry;
@@ -60,8 +77,18 @@ class AppState extends ChangeNotifier {
           AppUser.fromJson(jsonDecode(rawUser) as Map<String, dynamic>);
       // A stored session is only trusted when Firebase confirms the same
       // signed-in user; local mode restores the local account session.
-      if (!cloudReady || auth.currentUid == restored.uid) {
+      demoSession = prefs.getBool('demoSession') ?? false;
+      if (demoSession && restored.uid == 'demo-session') {
+        user = restored;
+      } else if (cloudReady &&
+          auth.currentUid == restored.uid &&
+          auth.currentEmailVerified &&
+          restored.emailVerified) {
         user = restored.isActive ? restored : null;
+      } else {
+        // Unverified / local-only sessions never restore into the app.
+        user = null;
+        demoSession = false;
       }
     }
     final rawDevices = prefs.getStringList('devices') ?? [];
@@ -122,6 +149,7 @@ class AppState extends ChangeNotifier {
     await prefs.setBool('onboarded', onboarded);
     await prefs.setBool('demoMode', demoMode);
     await prefs.setInt('themeMode', themeMode.index);
+    await prefs.setBool('demoSession', demoSession);
     if (user != null)
       await prefs.setString('sessionUser', jsonEncode(user!.toJson()));
     await prefs.setStringList(
@@ -157,42 +185,128 @@ class AppState extends ChangeNotifier {
   String _saltedHash(String salt, String password) =>
       sha256.convert(utf8.encode('$salt:$password')).toString();
 
+  /// Returns null on success, [verifySentinel] when the email must be
+  /// verified first, or an Arabic error message.
   Future<String?> signIn(String email, String password) async {
     try {
-      if (cloudReady) {
-        user = await auth.signIn(email, password);
-      } else {
+      if (!cloudReady) {
         final prefs = await SharedPreferences.getInstance();
         final raw = prefs.getString('localAccount:$email');
-        if (raw == null)
-          return 'بيانات الدخول غير صحيحة';
+        if (raw == null) return 'بيانات الدخول غير صحيحة';
         final data = jsonDecode(raw) as Map<String, dynamic>;
         final salt = data['passwordSalt'] as String?;
         final ok = salt != null
             ? data['passwordHash'] == _saltedHash(salt, password)
             : data['passwordHash'] == _hash(password);
         if (!ok) return 'بيانات الدخول غير صحيحة';
-        user = AppUser.fromJson(data);
+        // Local-only accounts can never prove email ownership: verification
+        // requires the Firebase connection, so entry stays blocked.
+        pendingVerificationEmail = email;
+        return verifySentinel;
       }
+      user = await auth.signIn(email, password);
       if (user != null && !user!.isActive) {
         user = null;
-        return 'الحساب موقوف. تواصل مع الإدارة.';
+        await auth.signOut();
+        return 'الحساب موقوف. تواصل مع إدارة ATTILA.';
       }
+      demoSession = false;
+      pendingVerificationEmail = null;
+      await _persist();
+      notifyListeners();
+      return null;
+    } on EmailNotVerifiedException catch (e) {
+      pendingVerificationEmail = e.email;
+      return verifySentinel;
+    } catch (e) {
+      return arabicAuthError(e);
+    }
+  }
+
+  Future<String?> resendVerification() async {
+    if (!cloudReady) {
+      return 'إرسال رابط التأكيد يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد.';
+    }
+    try {
+      await auth.resendVerification();
+      return null;
+    } catch (e) {
+      return arabicAuthError(e);
+    }
+  }
+
+  /// "I verified my email" button: reloads Firebase state and completes
+  /// sign-in only when the link was actually confirmed.
+  Future<String?> checkVerification() async {
+    final email = pendingVerificationEmail;
+    if (!cloudReady || email == null) {
+      return 'تأكيد البريد يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد.';
+    }
+    try {
+      final verifiedUser = await auth.completeVerification(email);
+      if (verifiedUser == null) {
+        return 'لم يتم تأكيد البريد بعد. افتح الرابط في بريدك ثم حاول مجدداً.';
+      }
+      if (!verifiedUser.isActive) {
+        await auth.signOut();
+        return 'الحساب موقوف. تواصل مع إدارة ATTILA.';
+      }
+      user = verifiedUser;
+      demoSession = false;
+      pendingVerificationEmail = null;
       await _persist();
       notifyListeners();
       return null;
     } catch (e) {
-      return 'تعذر تسجيل الدخول: $e';
+      return arabicAuthError(e);
     }
   }
 
+  Future<void> cancelVerification() async {
+    pendingVerificationEmail = null;
+    await auth.signOut();
+    notifyListeners();
+  }
+
+  /// Explicit simulation entry: labelled everywhere, no real data.
+  Future<void> enterDemo() async {
+    demoSession = true;
+    demoMode = true;
+    user = const AppUser(
+        uid: 'demo-session',
+        fullName: 'مستخدم تجريبي',
+        email: 'demo@attila.simulation',
+        role: UserRole.admin);
+    if (devices.isEmpty) {
+      devices = [
+        SolarDevice(
+            deviceId: 'demo-1',
+            serialNumber: 'ATTILA-DEMO-001',
+            deviceName: 'منظومة تجريبية',
+            ownerId: 'demo',
+            city: 'الخرطوم',
+            panelCount: 12,
+            panelCapacity: 550,
+            connected: true,
+            lastSeen: DateTime.now())
+      ];
+      selectedDeviceId = 'demo-1';
+    }
+    _seedAlerts();
+    _tick();
+    await _persist();
+    notifyListeners();
+  }
+
+  /// Registers and sends the verification email. Returns [verifySentinel]
+  /// on success (entry blocked until verified) or an Arabic error.
   Future<String?> register(
       String name, String email, String phone, String password) async {
     try {
       if (cloudReady) {
-        user = await auth.register(name, email, phone, password);
+        await auth.register(name, email, phone, password);
       } else {
-        user = AppUser(
+        final local = AppUser(
             uid: 'local-${_hash(email).substring(0, 12)}',
             fullName: name,
             email: email,
@@ -203,33 +317,37 @@ class AppState extends ChangeNotifier {
         await prefs.setString(
             'localAccount:$email',
             jsonEncode({
-              ...user!.toJson(),
+              ...local.toJson(),
               'passwordSalt': salt,
               'passwordHash': _saltedHash(salt, password)
             }));
       }
-      await _persist();
+      pendingVerificationEmail = email;
       notifyListeners();
-      return null;
+      return verifySentinel;
     } catch (e) {
-      return 'تعذر إنشاء الحساب: $e';
+      return arabicAuthError(e);
     }
   }
 
   Future<String?> resetPassword(String email) async {
-    if (!cloudReady)
-      return 'استعادة كلمة المرور تحتاج ربط Firebase (غير مفعّل بعد).';
+    if (!cloudReady) {
+      return 'إرسال رابط الاستعادة يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد. تواصل مع إدارة ATTILA.';
+    }
     try {
       await auth.resetPassword(email);
       return null;
     } catch (e) {
-      return 'تعذر الإرسال: $e';
+      return arabicAuthError(e);
     }
   }
 
   Future<void> signOut() async {
     await auth.signOut();
     user = null;
+    demoSession = false;
+    pendingVerificationEmail = null;
+    adminLoaded = false;
     devices = [];
     selectedDeviceId = null;
     telemetry = null;
@@ -238,6 +356,7 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('sessionUser');
     await prefs.remove('devices');
+    await prefs.remove('demoSession');
     notifyListeners();
   }
 
@@ -326,6 +445,143 @@ class AppState extends ChangeNotifier {
       await _persist();
     } else {
       await updateDevice(d.copyWith(mode: mode));
+    }
+  }
+
+  // ---- Admin panel -------------------------------------------------------
+  bool adminLoaded = false;
+  bool adminLoading = false;
+  String? adminError;
+  List<AppUser> adminUsers = [];
+  List<SolarDevice> adminDevices = [];
+  List<DeviceCommand> adminCommands = [];
+  List<SolarAlert> adminAlerts = [];
+  List<ActivityEntry> adminActivity = [];
+  Map<String, dynamic> adminSettings = {};
+
+  /// True when admin data is simulation (demo session), never real.
+  bool get adminSimulated => demoSession || !cloudReady;
+
+  Future<void> loadAdmin({bool force = false}) async {
+    if (!isAdmin || adminLoading || (adminLoaded && !force)) return;
+    adminLoading = true;
+    adminError = null;
+    notifyListeners();
+    try {
+      if (adminSimulated) {
+        _seedAdminSimulation();
+      } else {
+        adminUsers = await adminService.users();
+        adminDevices = await adminService.devices();
+        adminCommands = await adminService.commands();
+        adminAlerts = await adminService.alerts();
+        adminActivity = await adminService.activity();
+        adminSettings = await adminService.systemSettings();
+      }
+      adminLoaded = true;
+    } catch (e) {
+      adminError = 'تعذر تحميل بيانات المنصة. تحقق من الاتصال وصلاحيات الأدمن.';
+    }
+    adminLoading = false;
+    notifyListeners();
+  }
+
+  void _seedAdminSimulation() {
+    final now = DateTime.now();
+    adminUsers = [
+      const AppUser(
+          uid: 'sim-admin',
+          fullName: 'مدير تجريبي (محاكاة)',
+          email: 'admin@simulation',
+          role: UserRole.admin,
+          emailVerified: true),
+      const AppUser(
+          uid: 'sim-tech',
+          fullName: 'فني تجريبي (محاكاة)',
+          email: 'tech@simulation',
+          phone: '0900000000',
+          role: UserRole.technician,
+          emailVerified: true),
+      const AppUser(
+          uid: 'sim-customer',
+          fullName: 'عميل تجريبي (محاكاة)',
+          email: 'customer@simulation',
+          emailVerified: true),
+      const AppUser(
+          uid: 'sim-pending',
+          fullName: 'حساب بانتظار التأكيد (محاكاة)',
+          email: 'pending@simulation'),
+    ];
+    adminDevices = devices;
+    adminCommands = commandLog;
+    adminAlerts = alerts;
+    adminActivity = [
+      ActivityEntry(
+          id: 'sim-a1',
+          actorEmail: 'admin@simulation',
+          action: 'دخول تجريبي',
+          details: 'بيانات محاكاة لعرض لوحة الأدمن — ليست نشاطاً حقيقياً',
+          createdAt: now,
+          simulated: true),
+    ];
+    adminSettings = {'maintenanceMode': false, 'demoMode': true};
+  }
+
+  Future<String?> adminUpdateUser(AppUser target,
+      {UserRole? role, bool? isActive}) async {
+    if (!isAdmin) return 'غير مصرح';
+    if (target.uid == user?.uid && isActive == false) {
+      return 'لا يمكنك تعطيل حسابك الحالي.';
+    }
+    final updated = target.copyWith(
+        role: role ?? target.role, isActive: isActive ?? target.isActive);
+    try {
+      if (!adminSimulated) {
+        await adminService.updateUser(target.uid, {
+          'role': updated.role.name,
+          'isActive': updated.isActive,
+        });
+      }
+      adminUsers =
+          adminUsers.map((u) => u.uid == target.uid ? updated : u).toList();
+      await _logAdmin(role != null ? 'تغيير دور مستخدم' : 'تفعيل/تعطيل مستخدم',
+          '${target.email}: دور=${updated.role.label}، نشط=${updated.isActive}');
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return 'تعذر تحديث المستخدم. تحقق من الصلاحيات والاتصال.';
+    }
+  }
+
+  Future<String?> adminSaveSettings(Map<String, dynamic> values) async {
+    if (!isAdmin) return 'غير مصرح';
+    try {
+      if (!adminSimulated) await adminService.saveSystemSettings(values);
+      adminSettings = {...adminSettings, ...values};
+      await _logAdmin('تحديث إعدادات المنصة', values.keys.join('، '));
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return 'تعذر حفظ الإعدادات.';
+    }
+  }
+
+  Future<void> _logAdmin(String action, String details) async {
+    final entry = ActivityEntry(
+      id: 'act-${DateTime.now().millisecondsSinceEpoch}',
+      actorEmail: user?.email ?? '',
+      action: action,
+      details: details,
+      createdAt: DateTime.now(),
+      simulated: adminSimulated,
+    );
+    adminActivity = [entry, ...adminActivity];
+    if (!adminSimulated) {
+      try {
+        await adminService.logActivity(entry);
+      } catch (_) {
+        // Activity logging must not block the admin action itself.
+      }
     }
   }
 

@@ -18,17 +18,36 @@ class AppUser {
       required this.email,
       this.phone = '',
       this.role = UserRole.customer,
-      this.isActive = true});
+      this.isActive = true,
+      this.emailVerified = false});
   final String uid, fullName, email, phone;
   final UserRole role;
   final bool isActive;
+
+  /// True only after Firebase Auth confirms the verification link.
+  final bool emailVerified;
+  AppUser copyWith(
+          {String? fullName,
+          String? phone,
+          UserRole? role,
+          bool? isActive,
+          bool? emailVerified}) =>
+      AppUser(
+          uid: uid,
+          fullName: fullName ?? this.fullName,
+          email: email,
+          phone: phone ?? this.phone,
+          role: role ?? this.role,
+          isActive: isActive ?? this.isActive,
+          emailVerified: emailVerified ?? this.emailVerified);
   Map<String, dynamic> toJson() => {
         'uid': uid,
         'fullName': fullName,
         'email': email,
         'phone': phone,
         'role': role.name,
-        'isActive': isActive
+        'isActive': isActive,
+        'emailVerified': emailVerified
       };
   factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
         uid: j['uid'] as String? ?? '',
@@ -38,6 +57,7 @@ class AppUser {
         role: UserRole.values.firstWhere((r) => r.name == j['role'],
             orElse: () => UserRole.customer),
         isActive: j['isActive'] as bool? ?? true,
+        emailVerified: j['emailVerified'] as bool? ?? false,
       );
 }
 
@@ -261,6 +281,27 @@ class DeviceCommand {
         'executedAt': executedAt?.toIso8601String(),
         'simulated': simulated
       };
+  factory DeviceCommand.fromJson(Map<String, dynamic> j) => DeviceCommand(
+        commandId: j['commandId'] as String? ?? '',
+        deviceId: j['deviceId'] as String? ?? '',
+        userId: j['userId'] as String? ?? '',
+        type: CommandType.values.firstWhere((t) => t.name == j['commandType'],
+            orElse: () => CommandType.autoStart),
+        status: j['status'] as String? ?? 'pending',
+        createdAt: _parseDate(j['createdAt']) ?? DateTime.now(),
+        executedAt: _parseDate(j['executedAt']),
+        simulated: j['simulated'] as bool? ?? false,
+      );
+}
+
+DateTime? _parseDate(Object? v) {
+  if (v is String) return DateTime.tryParse(v);
+  // Firestore Timestamp without importing cloud_firestore into models.
+  try {
+    final d = (v as dynamic).toDate();
+    if (d is DateTime) return d;
+  } catch (_) {}
+  return null;
 }
 
 class SolarAlert {
@@ -274,4 +315,53 @@ class SolarAlert {
       this.status = 'active'});
   final String alertId, deviceId, type, severity, description, status;
   final DateTime createdAt;
+  Map<String, dynamic> toJson() => {
+        'alertId': alertId,
+        'deviceId': deviceId,
+        'alertType': type,
+        'severity': severity,
+        'description': description,
+        'status': status,
+        'createdAt': createdAt.toIso8601String(),
+      };
+  factory SolarAlert.fromJson(Map<String, dynamic> j) => SolarAlert(
+        alertId: j['alertId'] as String? ?? '',
+        deviceId: j['deviceId'] as String? ?? '',
+        type: j['alertType'] as String? ?? j['type'] as String? ?? 'info',
+        severity: j['severity'] as String? ?? 'info',
+        description: j['description'] as String? ?? '',
+        status: j['status'] as String? ?? 'active',
+        createdAt: _parseDate(j['createdAt']) ?? DateTime.now(),
+      );
+}
+
+/// One entry in the admin activity log (Firestore `activityLog`).
+class ActivityEntry {
+  const ActivityEntry({
+    required this.id,
+    required this.actorEmail,
+    required this.action,
+    required this.details,
+    required this.createdAt,
+    this.simulated = false,
+  });
+  final String id, actorEmail, action, details;
+  final DateTime createdAt;
+  final bool simulated;
+  Map<String, dynamic> toJson() => {
+        'actorEmail': actorEmail,
+        'action': action,
+        'details': details,
+        'createdAt': createdAt.toIso8601String(),
+        'simulated': simulated,
+      };
+  factory ActivityEntry.fromJson(String id, Map<String, dynamic> j) =>
+      ActivityEntry(
+        id: id,
+        actorEmail: j['actorEmail'] as String? ?? '',
+        action: j['action'] as String? ?? '',
+        details: j['details'] as String? ?? '',
+        createdAt: _parseDate(j['createdAt']) ?? DateTime.now(),
+        simulated: j['simulated'] as bool? ?? false,
+      );
 }

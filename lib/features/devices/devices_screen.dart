@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 
@@ -8,90 +9,198 @@ import '../../core/widgets/responsive.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
 import '../../services/services.dart';
+import '../dashboard/dashboard_screen.dart' show fmt;
 
 class DevicesScreen extends StatelessWidget {
   const DevicesScreen({super.key});
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final phone = Responsive.isPhone(context);
     return Scaffold(
-      body: state.devices.isEmpty
-          ? const EmptyState(
-              icon: Icons.solar_power,
+      body: ListView(padding: Responsive.pagePadding(context), children: [
+        PageHeader(
+          eyebrow: 'المنظومات',
+          title: 'أجهزتي',
+          subtitle: '${state.devices.length} منظومة تتبع شمسي مرتبطة بحسابك.',
+          trailing: phone
+              ? null
+              : FilledButton.icon(
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const AddDeviceScreen())),
+                  icon: const Icon(Icons.add),
+                  label: const Text('إضافة منظومة'),
+                ),
+        ),
+        if (state.devices.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 48),
+            child: EmptyState(
+              icon: Icons.solar_power_outlined,
               title: 'لا توجد أجهزة',
-              message: 'اضغط «إضافة منظومة» لإضافة أول منظومة تتبع شمسي.')
-          : LayoutBuilder(builder: (context, c) {
-              final cols = c.maxWidth >= 1024
-                  ? 3
-                  : c.maxWidth >= 600
-                      ? 2
-                      : 1;
-              Widget card(int i) {
-                final d = state.devices[i];
-                return Card(
-                    child: ListTile(
-                  leading: const Icon(Icons.solar_power,
-                      color: AppColors.primary, size: 32),
-                  title: Text(d.deviceName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text(
-                      '${d.serialNumber} • ${d.city}\n${d.panelCount} لوح × ${d.panelCapacity}W • ${d.mode.label}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis),
-                  isThreeLine: true,
-                  trailing: Icon(Icons.circle,
-                      size: 12,
-                      color:
-                          d.connected ? AppColors.success : AppColors.danger),
+              message: 'أضف أول منظومة تتبع شمسي لبدء المراقبة والتحكم.',
+              actionLabel: 'إضافة منظومة',
+              onAction: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const AddDeviceScreen())),
+            ),
+          )
+        else
+          AdaptiveGrid(
+            minTileWidth: 330,
+            tileHeight: 196,
+            maxColumns: 3,
+            spacing: 16,
+            children: [
+              for (final d in state.devices)
+                _DeviceCard(
+                  device: d,
                   selected: state.selected?.deviceId == d.deviceId,
                   onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
                           builder: (_) =>
                               DeviceDetailsScreen(deviceId: d.deviceId))),
-                ));
-              }
-
-              if (cols == 1) {
-                return ListView.builder(
-                    padding: Responsive.pagePadding(context),
-                    itemCount: state.devices.length,
-                    itemBuilder: (_, i) => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: card(i)));
-              }
-              return GridView.builder(
-                padding: Responsive.pagePadding(context),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: cols,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    mainAxisExtent: 104),
-                itemCount: state.devices.length,
-                itemBuilder: (_, i) => card(i),
-              );
-            }),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const AddDeviceScreen())),
-        icon: const Icon(Icons.add),
-        label: const Text('إضافة منظومة'),
-      ),
+                ),
+            ],
+          ),
+        const SizedBox(height: 80),
+      ]),
+      floatingActionButton: phone
+          ? FloatingActionButton.extended(
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const AddDeviceScreen())),
+              icon: const Icon(Icons.add),
+              label: const Text('إضافة منظومة'),
+            )
+          : null,
     );
   }
+}
+
+class _DeviceCard extends StatelessWidget {
+  const _DeviceCard(
+      {required this.device, required this.selected, required this.onTap});
+  final SolarDevice device;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => AppCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(18),
+        borderColor: selected ? AppColors.primary : null,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const IconBadge(icon: Icons.solar_power_outlined, size: 48),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(device.deviceName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium),
+                    Text(device.serialNumber,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: TextDirection.ltr,
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ]),
+            ),
+            device.connected ? StatusPill.online() : StatusPill.offline(),
+          ]),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(
+                child: _Spec(
+                    label: 'القدرة',
+                    value: '${fmt(device.totalCapacityKw, 2)} kWp')),
+            Expanded(
+                child: _Spec(
+                    label: 'الألواح',
+                    value:
+                        '${device.panelCount} × ${fmt(device.panelCapacity, 0)}W')),
+            Expanded(
+                child: _Spec(
+                    label: 'المدينة',
+                    value: device.city.isEmpty ? '—' : device.city)),
+          ]),
+          const Spacer(),
+          Row(children: [
+            Chip(
+              avatar: const Icon(Icons.settings_suggest_outlined, size: 16),
+              label: Text(device.mode.label),
+              visualDensity: VisualDensity.compact,
+            ),
+            const Spacer(),
+            if (selected)
+              const StatusPill(
+                  label: 'المنظومة النشطة', color: AppColors.primaryDark)
+            else
+              Icon(Icons.arrow_forward_ios,
+                  size: 16, color: context.mutedColor),
+          ]),
+        ]),
+      );
+}
+
+class _Spec extends StatelessWidget {
+  const _Spec({required this.label, required this.value});
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      );
 }
 
 class QrScannerScreen extends StatelessWidget {
   const QrScannerScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('مسح رمز QR')),
-        body: MobileScanner(onDetect: (capture) {
-          final value = capture.barcodes.firstOrNull?.rawValue;
-          if (value != null) Navigator.pop(context, value);
-        }),
+        backgroundColor: Colors.black,
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          title:
+              const Text('مسح رمز QR', style: TextStyle(color: Colors.white)),
+        ),
+        body: Stack(fit: StackFit.expand, children: [
+          MobileScanner(onDetect: (capture) {
+            final value = capture.barcodes.firstOrNull?.rawValue;
+            if (value != null) Navigator.pop(context, value);
+          }),
+          Center(
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.primary, width: 3),
+                borderRadius: BorderRadius.circular(28),
+              ),
+            ),
+          ),
+          const Positioned(
+            bottom: 48,
+            left: 24,
+            right: 24,
+            child: Text('وجّه الكاميرا نحو رمز QR على صندوق التحكم',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15)),
+          ),
+        ]),
       );
 }
 
@@ -114,14 +223,40 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
   late final _capacity =
       TextEditingController(text: '${widget.existing?.panelCapacity ?? 550}');
   double? _lat, _lng;
+  bool _busy = false;
   @override
   void dispose() {
-    _serial.dispose();
-    _name.dispose();
-    _city.dispose();
-    _panels.dispose();
-    _capacity.dispose();
+    for (final c in [_serial, _name, _city, _panels, _capacity]) {
+      c.dispose();
+    }
     super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() => _busy = true);
+    final state = context.read<AppState>();
+    final device = SolarDevice(
+      deviceId: widget.existing?.deviceId ??
+          'dev-${DateTime.now().millisecondsSinceEpoch}',
+      serialNumber: _serial.text.trim(),
+      deviceName: _name.text.trim(),
+      ownerId: state.user?.uid ?? '',
+      city: _city.text.trim(),
+      latitude: _lat ?? widget.existing?.latitude,
+      longitude: _lng ?? widget.existing?.longitude,
+      panelCount: int.tryParse(_panels.text) ?? 0,
+      panelCapacity: double.tryParse(_capacity.text) ?? 0,
+      connected: widget.existing?.connected ?? false,
+      mode: widget.existing?.mode ?? OperatingMode.automatic,
+      lastSeen: widget.existing?.lastSeen,
+    );
+    if (widget.existing == null) {
+      await state.addDevice(device);
+    } else {
+      await state.updateDevice(device);
+    }
+    if (mounted) Navigator.pop(context);
   }
 
   @override
@@ -130,118 +265,143 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
             title: Text(
                 widget.existing == null ? 'إضافة منظومة' : 'تعديل المنظومة')),
         body: Form(
-            key: _form,
-            child: ResponsivePage(maxWidth: 720, child: ListView(padding: Responsive.pagePadding(context), children: [
-              Row(children: [
-                Expanded(
-                    child: TextFormField(
-                        controller: _serial,
-                        textDirection: TextDirection.ltr,
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'أدخل الرقم التسلسلي'
-                            : null,
-                        decoration: const InputDecoration(
-                            labelText: 'الرقم التسلسلي Serial Number'))),
-                IconButton(
-                    icon: const Icon(Icons.qr_code_scanner, size: 30),
-                    onPressed: () async {
-                      final value = await Navigator.push<String>(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const QrScannerScreen()));
-                      if (value != null) setState(() => _serial.text = value);
-                    }),
-              ]),
-              const SizedBox(height: 14),
-              TextFormField(
-                  controller: _name,
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'أدخل اسم المنظومة'
-                      : null,
-                  decoration: const InputDecoration(labelText: 'اسم المنظومة')),
-              const SizedBox(height: 14),
-              TextFormField(
-                  controller: _city,
-                  decoration: const InputDecoration(labelText: 'المدينة')),
-              const SizedBox(height: 14),
-              Row(children: [
-                Expanded(
-                    child: TextFormField(
-                        controller: _panels,
-                        keyboardType: TextInputType.number,
-                        validator: (v) {
-                          final n = int.tryParse(v ?? '');
-                          return (n == null || n <= 0 || n > 10000)
-                              ? 'عدد ألواح صحيح (1–10000)'
-                              : null;
-                        },
-                        decoration:
-                            const InputDecoration(labelText: 'عدد الألواح'))),
-                const SizedBox(width: 12),
-                Expanded(
-                    child: TextFormField(
-                        controller: _capacity,
-                        keyboardType: TextInputType.number,
-                        validator: (v) {
-                          final n = double.tryParse(v ?? '');
-                          return (n == null || n <= 0 || n > 2000)
-                              ? 'قدرة صحيحة بالواط (1–2000)'
-                              : null;
-                        },
-                        decoration: const InputDecoration(
-                            labelText: 'قدرة اللوح (W)'))),
-              ]),
-              const SizedBox(height: 14),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.my_location),
-                label: Text(_lat == null
-                    ? 'تحديد الموقع الجغرافي'
-                    : 'الموقع: $_lat, $_lng'),
-                onPressed: () async {
-                  final pos = await LocationService().current();
-                  if (!context.mounted) return;
-                  if (pos == null) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                        content: Text('تعذر تحديد الموقع. فعّل إذن الموقع.')));
-                  } else {
-                    setState(() {
-                      _lat = pos.latitude;
-                      _lng = pos.longitude;
-                    });
-                  }
-                },
+          key: _form,
+          child: ResponsivePage(
+            maxWidth: 760,
+            child:
+                ListView(padding: Responsive.pagePadding(context), children: [
+              PageHeader(
+                title:
+                    widget.existing == null ? 'منظومة جديدة' : 'تعديل المنظومة',
+                subtitle:
+                    'أدخل بيانات صندوق التحكم والألواح كما هي على الملصق.',
               ),
-              const SizedBox(height: 24),
-              FilledButton(
-                  onPressed: () async {
-                    if (!_form.currentState!.validate()) return;
-                    final state = context.read<AppState>();
-                    final device = SolarDevice(
-                      deviceId: widget.existing?.deviceId ??
-                          'dev-${DateTime.now().millisecondsSinceEpoch}',
-                      serialNumber: _serial.text.trim(),
-                      deviceName: _name.text.trim(),
-                      ownerId: state.user?.uid ?? '',
-                      city: _city.text.trim(),
-                      latitude: _lat ?? widget.existing?.latitude,
-                      longitude: _lng ?? widget.existing?.longitude,
-                      panelCount: int.tryParse(_panels.text) ?? 0,
-                      panelCapacity: double.tryParse(_capacity.text) ?? 0,
-                      connected: widget.existing?.connected ?? false,
-                      mode: widget.existing?.mode ?? OperatingMode.automatic,
-                      lastSeen: widget.existing?.lastSeen,
-                    );
-                    if (widget.existing == null) {
-                      await state.addDevice(device);
-                    } else {
-                      await state.updateDevice(device);
-                    }
-                    if (context.mounted) Navigator.pop(context);
-                  },
-                  child: Text(widget.existing == null
-                      ? 'حفظ المنظومة'
-                      : 'حفظ التعديلات')),
-            ]))),
+              AppCard(
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: TextFormField(
+                                  controller: _serial,
+                                  textDirection: TextDirection.ltr,
+                                  validator: (v) =>
+                                      (v == null || v.trim().isEmpty)
+                                          ? 'أدخل الرقم التسلسلي'
+                                          : null,
+                                  decoration: const InputDecoration(
+                                      labelText: 'الرقم التسلسلي',
+                                      hintText: 'ATTILA-XXXX-000',
+                                      prefixIcon:
+                                          Icon(Icons.qr_code_2_outlined))),
+                            ),
+                            const SizedBox(width: 12),
+                            SizedBox(
+                              height: 56,
+                              child: OutlinedButton.icon(
+                                icon: const Icon(Icons.qr_code_scanner),
+                                label: const Text('مسح'),
+                                onPressed: () async {
+                                  final value = await Navigator.push<String>(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (_) =>
+                                              const QrScannerScreen()));
+                                  if (value != null) {
+                                    setState(() => _serial.text = value);
+                                  }
+                                },
+                              ),
+                            ),
+                          ]),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                          controller: _name,
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'أدخل اسم المنظومة'
+                              : null,
+                          decoration: const InputDecoration(
+                              labelText: 'اسم المنظومة',
+                              prefixIcon: Icon(Icons.solar_power_outlined))),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                          controller: _city,
+                          decoration: const InputDecoration(
+                              labelText: 'المدينة',
+                              prefixIcon: Icon(Icons.location_city_outlined))),
+                      const SizedBox(height: 16),
+                      Row(children: [
+                        Expanded(
+                            child: TextFormField(
+                                controller: _panels,
+                                keyboardType: TextInputType.number,
+                                validator: (v) {
+                                  final n = int.tryParse(v ?? '');
+                                  return (n == null || n <= 0 || n > 10000)
+                                      ? 'عدد صحيح (1–10000)'
+                                      : null;
+                                },
+                                decoration: const InputDecoration(
+                                    labelText: 'عدد الألواح',
+                                    prefixIcon:
+                                        Icon(Icons.grid_view_outlined)))),
+                        const SizedBox(width: 12),
+                        Expanded(
+                            child: TextFormField(
+                                controller: _capacity,
+                                keyboardType: TextInputType.number,
+                                validator: (v) {
+                                  final n = double.tryParse(v ?? '');
+                                  return (n == null || n <= 0 || n > 2000)
+                                      ? 'قدرة صحيحة (1–2000)'
+                                      : null;
+                                },
+                                decoration: const InputDecoration(
+                                    labelText: 'قدرة اللوح (W)',
+                                    prefixIcon: Icon(Icons.bolt_outlined)))),
+                      ]),
+                      const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.my_location_outlined),
+                        label: Text(_lat == null
+                            ? 'تحديد الموقع الجغرافي'
+                            : 'الموقع: ${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)}'),
+                        onPressed: () async {
+                          final pos = await LocationService().current();
+                          if (!context.mounted) return;
+                          if (pos == null) {
+                            showAppSnack(
+                                context, 'تعذر تحديد الموقع. فعّل إذن الموقع.',
+                                error: true);
+                          } else {
+                            setState(() {
+                              _lat = pos.latitude;
+                              _lng = pos.longitude;
+                            });
+                          }
+                        },
+                      ),
+                    ]),
+              ),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: _busy ? null : _save,
+                icon: _busy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2.6, color: AppColors.navy))
+                    : const Icon(Icons.save_outlined),
+                label: Text(
+                    widget.existing == null ? 'حفظ المنظومة' : 'حفظ التعديلات'),
+              ),
+            ]),
+          ),
+        ),
       );
 }
 
@@ -253,72 +413,139 @@ class DeviceDetailsScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final device =
         state.devices.where((d) => d.deviceId == deviceId).firstOrNull;
-    if (device == null)
-      return const Scaffold(body: Center(child: Text('الجهاز غير موجود')));
+    if (device == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('تفاصيل الجهاز')),
+        body: const EmptyState(
+            icon: Icons.search_off_outlined, title: 'الجهاز غير موجود'),
+      );
+    }
     final canManage = state.user?.role.canManageDevices ?? false;
+    final isActive = state.selected?.deviceId == device.deviceId;
     return Scaffold(
       appBar: AppBar(title: const Text('تفاصيل الجهاز'), actions: [
         IconButton(
-            icon: const Icon(Icons.edit),
+            tooltip: 'تعديل',
+            icon: const Icon(Icons.edit_outlined),
             onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
                     builder: (_) => AddDeviceScreen(existing: device)))),
         if (canManage)
           IconButton(
-              icon: const Icon(Icons.delete),
+              tooltip: 'حذف',
+              icon: const Icon(Icons.delete_outline),
               onPressed: () async {
                 if (await confirmAction(context, 'حذف الجهاز',
-                    'سيتم حذف ${device.deviceName} نهائياً. متابعة؟')) {
+                    'سيتم حذف ${device.deviceName} نهائياً. متابعة؟',
+                    confirmLabel: 'حذف', danger: true)) {
                   await state.deleteDevice(device.deviceId);
                   if (context.mounted) Navigator.pop(context);
                 }
               }),
       ]),
-      body: ResponsivePage(maxWidth: 900, child: ListView(padding: Responsive.pagePadding(context), children: [
-        Card(
-            child: Padding(
-                padding: const EdgeInsets.all(18),
+      body: ResponsivePage(
+        maxWidth: 900,
+        child: ListView(padding: Responsive.pagePadding(context), children: [
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              gradient: AppColors.heroGradient,
+              borderRadius: BorderRadius.circular(AppRadius.xl),
+            ),
+            child: Row(children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(20)),
+                child: const Icon(Icons.solar_power_outlined,
+                    color: Color(0xFFFBBF24), size: 38),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(device.deviceName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                              fontSize: 22, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 10),
-                      _row('الرقم التسلسلي', device.serialNumber),
-                      _row('المدينة', device.city),
-                      _row('الألواح',
-                          '${device.panelCount} × ${device.panelCapacity}W = ${device.totalCapacityKw.toStringAsFixed(2)} kWp'),
-                      _row('الحالة', device.connected ? 'متصل' : 'غير متصل'),
-                      _row('وضع التشغيل', device.mode.label),
-                      _row('آخر ظهور', device.lastSeen?.toString() ?? '—'),
-                      _row(
-                          'الموقع',
-                          device.latitude == null
-                              ? 'غير محدد'
-                              : '${device.latitude}, ${device.longitude}'),
-                    ]))),
-        const SizedBox(height: 14),
-        FilledButton.icon(
-            icon: const Icon(Icons.dashboard),
-            label: const Text('تعيين كمنظومة نشطة'),
-            onPressed: () {
-              state.selectDevice(device.deviceId);
-              Navigator.pop(context);
-            }),
-      ])),
+                              color: Colors.white,
+                              fontSize: 23,
+                              fontWeight: FontWeight.w800)),
+                      Text(
+                          '${device.city} • ${fmt(device.totalCapacityKw, 2)} kWp',
+                          style: const TextStyle(color: Colors.white70)),
+                    ]),
+              ),
+              device.connected
+                  ? StatusPill.online(onDark: true)
+                  : StatusPill.offline(onDark: true),
+            ]),
+          ),
+          const SizedBox(height: 16),
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            child: Column(children: [
+              InfoRow(
+                  icon: Icons.qr_code_2_outlined,
+                  label: 'الرقم التسلسلي',
+                  value: device.serialNumber),
+              const Divider(),
+              InfoRow(
+                  icon: Icons.location_city_outlined,
+                  label: 'المدينة',
+                  value: device.city.isEmpty ? '—' : device.city),
+              const Divider(),
+              InfoRow(
+                  icon: Icons.grid_view_outlined,
+                  label: 'الألواح',
+                  value:
+                      '${device.panelCount} × ${fmt(device.panelCapacity, 0)}W'),
+              const Divider(),
+              InfoRow(
+                  icon: Icons.bolt_outlined,
+                  label: 'القدرة الكلية',
+                  value: '${fmt(device.totalCapacityKw, 2)} kWp'),
+              const Divider(),
+              InfoRow(
+                  icon: Icons.settings_suggest_outlined,
+                  label: 'وضع التشغيل',
+                  value: device.mode.label),
+              const Divider(),
+              InfoRow(
+                  icon: Icons.schedule_outlined,
+                  label: 'آخر ظهور',
+                  value: device.lastSeen == null
+                      ? '—'
+                      : DateFormat('yyyy-MM-dd HH:mm')
+                          .format(device.lastSeen!)),
+              const Divider(),
+              InfoRow(
+                  icon: Icons.place_outlined,
+                  label: 'الموقع',
+                  value: device.latitude == null
+                      ? 'غير محدد'
+                      : '${device.latitude!.toStringAsFixed(5)}, ${device.longitude!.toStringAsFixed(5)}'),
+            ]),
+          ),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            icon: Icon(isActive
+                ? Icons.check_circle_outline
+                : Icons.dashboard_outlined),
+            label: Text(
+                isActive ? 'هذه هي المنظومة النشطة' : 'تعيين كمنظومة نشطة'),
+            onPressed: isActive
+                ? null
+                : () {
+                    state.selectDevice(device.deviceId);
+                    Navigator.pop(context);
+                  },
+          ),
+        ]),
+      ),
     );
   }
-
-  Widget _row(String k, String v) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(children: [
-        Expanded(child: Text(k, style: const TextStyle(color: Colors.grey))),
-        const SizedBox(width: 12),
-        Flexible(
-            child: Text(v,
-                textAlign: TextAlign.end,
-                style: const TextStyle(fontWeight: FontWeight.w600)))
-      ]));
 }

@@ -51,15 +51,58 @@ void main() {
   });
 
   group('local auth & storage', () {
-    test('register then sign in locally', () async {
+    test('email verification is mandatory before sign-in', () async {
       SharedPreferences.setMockInitialValues({});
       final state = AppState();
-      expect(await state.register('أحمد', 'a@test.com', '0912', 'secret1'),
-          isNull);
-      await state.signOut();
+      // Registration never creates a session: verification comes first.
+      expect(await state.register('أحمد', 'a@test.com', '0912', 'secret123'),
+          AppState.verifySentinel);
+      expect(state.user, isNull);
+      expect(state.pendingVerificationEmail, 'a@test.com');
+      // Wrong password is rejected; correct password is still blocked
+      // until the email is verified (local mode cannot verify).
       expect(await state.signIn('a@test.com', 'wrong-pass'), isNotNull);
-      expect(await state.signIn('a@test.com', 'secret1'), isNull);
-      expect(state.user?.fullName, 'أحمد');
+      expect(await state.signIn('a@test.com', 'secret123'),
+          AppState.verifySentinel);
+      expect(state.user, isNull);
+      // Resend/reset explain the Firebase requirement instead of faking.
+      expect(await state.resendVerification(), contains('Firebase'));
+      expect(await state.resetPassword('a@test.com'), contains('Firebase'));
+      state.dispose();
+    });
+
+    test('demo session is labelled simulation with admin preview', () async {
+      SharedPreferences.setMockInitialValues({});
+      final state = AppState();
+      await state.load();
+      await state.enterDemo();
+      expect(state.demoSession, isTrue);
+      expect(state.isAdmin, isTrue);
+      expect(state.adminSimulated, isTrue);
+      await state.loadAdmin();
+      expect(state.adminUsers, isNotEmpty);
+      expect(state.adminActivity.first.simulated, isTrue);
+      // Admin edits work inside simulation and are logged.
+      final target = state.adminUsers[2];
+      expect(await state.adminUpdateUser(target, role: UserRole.technician),
+          isNull);
+      expect(state.adminUsers[2].role, UserRole.technician);
+      expect(state.adminActivity.first.action, contains('دور'));
+      state.dispose();
+    });
+
+    test('non-admin cannot use admin actions', () async {
+      SharedPreferences.setMockInitialValues({});
+      final state = AppState();
+      await state.load();
+      state.user = const AppUser(
+          uid: 'u2',
+          fullName: 'عميل',
+          email: 'c@test.com',
+          emailVerified: true);
+      expect(state.isAdmin, isFalse);
+      expect(await state.adminUpdateUser(state.user!, isActive: false),
+          'غير مصرح');
       state.dispose();
     });
   });

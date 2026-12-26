@@ -19,7 +19,8 @@ class FirebaseBootstrap {
   static bool available = false;
   static Future<bool> init() async {
     try {
-      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform);
       available = true;
     } catch (_) {
       available = false; // Local/Demo fallback — never fake cloud data.
@@ -28,37 +29,115 @@ class FirebaseBootstrap {
   }
 }
 
+/// Thrown when a correct password is used before the email is verified.
+class EmailNotVerifiedException implements Exception {
+  EmailNotVerifiedException(this.email);
+  final String email;
+}
+
+/// Arabic, user-safe messages for Firebase Auth errors.
+String arabicAuthError(Object e) {
+  if (e is EmailNotVerifiedException) {
+    return 'بريدك الإلكتروني غير مؤكد بعد. افتح رابط التأكيد المرسل إلى ${e.email} ثم سجل الدخول.';
+  }
+  if (e is FirebaseAuthException) {
+    return switch (e.code) {
+      'invalid-email' => 'صيغة البريد الإلكتروني غير صحيحة.',
+      'user-not-found' ||
+      'wrong-password' ||
+      'invalid-credential' =>
+        'بيانات الدخول غير صحيحة. تحقق من البريد وكلمة المرور.',
+      'email-already-in-use' =>
+        'هذا البريد مسجل بالفعل. سجل الدخول أو استعد كلمة المرور.',
+      'weak-password' => 'كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل مع أرقام.',
+      'too-many-requests' => 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.',
+      'network-request-failed' =>
+        'تعذر الاتصال بالشبكة. تحقق من الإنترنت وحاول مجدداً.',
+      'user-disabled' => 'هذا الحساب معطل. تواصل مع إدارة ATTILA.',
+      'requires-recent-login' =>
+        'لأسباب أمنية سجل الدخول من جديد ثم أعد المحاولة.',
+      _ => 'حدث خطأ غير متوقع (${e.code}). حاول مرة أخرى.',
+    };
+  }
+  return 'حدث خطأ غير متوقع. حاول مرة أخرى.';
+}
+
 class AuthService {
   bool get cloud => FirebaseBootstrap.available;
   String? get currentUid =>
       cloud ? FirebaseAuth.instance.currentUser?.uid : null;
+  bool get currentEmailVerified =>
+      cloud && (FirebaseAuth.instance.currentUser?.emailVerified ?? false);
+
+  Future<AppUser> _profileFor(User fbUser, String email) async {
+    final ref = FirebaseFirestore.instance.collection('users').doc(fbUser.uid);
+    final doc = await ref.get();
+    if (!doc.exists) {
+      final created = AppUser(
+          uid: fbUser.uid,
+          fullName: fbUser.displayName ?? '',
+          email: email,
+          emailVerified: true);
+      await ref.set(
+          {...created.toJson(), 'createdAt': FieldValue.serverTimestamp()});
+      return created;
+    }
+    final user = AppUser.fromJson(doc.data()!);
+    if (!user.emailVerified) {
+      await ref.update({'emailVerified': true});
+      return user.copyWith(emailVerified: true);
+    }
+    return user;
+  }
+
+  /// Sign-in is blocked until the email verification link is confirmed.
   Future<AppUser?> signIn(String email, String password) async {
     final cred = await FirebaseAuth.instance
         .signInWithEmailAndPassword(email: email, password: password);
-    final doc = await FirebaseFirestore.instance
-        .collection('users')
-        .doc(cred.user!.uid)
-        .get();
-    final data = doc.data() ??
-        {
-          'uid': cred.user!.uid,
-          'email': email,
-          'fullName': cred.user!.displayName ?? ''
-        };
-    return AppUser.fromJson(data);
+    await cred.user!.reload();
+    final fbUser = FirebaseAuth.instance.currentUser!;
+    if (!fbUser.emailVerified) {
+      // Keep the Firebase session only so the verification email can be
+      // resent; no app session is created.
+      throw EmailNotVerifiedException(email);
+    }
+    return _profileFor(fbUser, email);
   }
 
-  Future<AppUser> register(
+  /// Registers, sends the verification email, and deliberately does NOT
+  /// create an app session: the user must verify first, then sign in.
+  Future<void> register(
       String name, String email, String phone, String password) async {
     final cred = await FirebaseAuth.instance
         .createUserWithEmailAndPassword(email: email, password: password);
+    await cred.user!.updateDisplayName(name);
     final user = AppUser(
         uid: cred.user!.uid, fullName: name, email: email, phone: phone);
     await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
       ...user.toJson(),
       'createdAt': FieldValue.serverTimestamp(),
     });
-    return user;
+    await cred.user!.sendEmailVerification();
+  }
+
+  Future<void> resendVerification() async {
+    final u = cloud ? FirebaseAuth.instance.currentUser : null;
+    if (u == null) {
+      throw StateError('no-pending-verification');
+    }
+    await u.reload();
+    if (FirebaseAuth.instance.currentUser!.emailVerified) return;
+    await FirebaseAuth.instance.currentUser!.sendEmailVerification();
+  }
+
+  /// After the user taps the link: reload and, if verified, finish sign-in.
+  Future<AppUser?> completeVerification(String email) async {
+    final u = cloud ? FirebaseAuth.instance.currentUser : null;
+    if (u == null) return null;
+    await u.reload();
+    final fbUser = FirebaseAuth.instance.currentUser!;
+    if (!fbUser.emailVerified) return null;
+    return _profileFor(fbUser, email);
   }
 
   Future<void> resetPassword(String email) =>
@@ -66,6 +145,60 @@ class AuthService {
   Future<void> signOut() async {
     if (cloud) await FirebaseAuth.instance.signOut();
   }
+}
+
+/// Admin-only platform data (Firestore). Callers must already have
+/// verified the admin role; Firestore rules enforce it server-side too.
+class AdminService {
+  FirebaseFirestore get _db => FirebaseFirestore.instance;
+  Future<List<AppUser>> users() async {
+    final s = await _db.collection('users').limit(500).get();
+    return s.docs.map((d) => AppUser.fromJson(d.data())).toList();
+  }
+
+  Future<List<SolarDevice>> devices() async {
+    final s = await _db.collection('devices').limit(500).get();
+    return s.docs.map((d) => SolarDevice.fromJson(d.data())).toList();
+  }
+
+  Future<List<DeviceCommand>> commands() async {
+    final s = await _db.collection('deviceCommands').limit(200).get();
+    final list = s.docs.map((d) => DeviceCommand.fromJson(d.data())).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  }
+
+  Future<List<SolarAlert>> alerts() async {
+    final s = await _db.collection('alerts').limit(200).get();
+    final list = s.docs.map((d) => SolarAlert.fromJson(d.data())).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  }
+
+  Future<List<ActivityEntry>> activity() async {
+    final s = await _db.collection('activityLog').limit(200).get();
+    final list = s.docs
+        .map((d) => ActivityEntry.fromJson(d.id, d.data()))
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  }
+
+  Future<void> updateUser(String uid, Map<String, dynamic> fields) =>
+      _db.collection('users').doc(uid).update(fields);
+
+  Future<void> logActivity(ActivityEntry e) =>
+      _db.collection('activityLog').add(e.toJson());
+
+  Future<Map<String, dynamic>> systemSettings() async {
+    final d = await _db.collection('systemSettings').doc('platform').get();
+    return d.data() ?? {};
+  }
+
+  Future<void> saveSystemSettings(Map<String, dynamic> v) => _db
+      .collection('systemSettings')
+      .doc('platform')
+      .set(v, SetOptions(merge: true));
 }
 
 class FirestoreService {
