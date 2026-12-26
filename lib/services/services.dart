@@ -134,19 +134,25 @@ class AuthService {
     final cred = await FirebaseAuth.instance
         .createUserWithEmailAndPassword(email: email, password: password);
     await cred.user!.updateDisplayName(name);
+    // Verification email first: it must go out even if the profile
+    // write is rejected. The initial profile is always customer —
+    // firestore.rules only allow role=admin for the verified owner
+    // email, and _profileFor promotes the owner after verification.
+    await cred.user!.sendEmailVerification();
     final user = AppUser(
         uid: cred.user!.uid,
         fullName: name,
         email: email,
         phone: phone,
-        role: email.toLowerCase() == adminEmail
-            ? UserRole.admin
-            : UserRole.customer);
-    await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-      ...user.toJson(),
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-    await cred.user!.sendEmailVerification();
+        role: UserRole.customer);
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+        ...user.toJson(),
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } on FirebaseException {
+      // Profile is (re)created by _profileFor on first verified sign-in.
+    }
   }
 
   Future<void> resendVerification() async {
