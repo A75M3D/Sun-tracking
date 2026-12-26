@@ -640,4 +640,13 @@ const Map<String, String> _arToEn = {
   'وضعية تنظيف الألواح': 'Panel cleaning position',
   '−3° ميل': '−3° tilt',
   '−5° دوران': '−5° rotation',
+  'تثبيت التطبيق': 'Install app',
+  'تم تثبيت التطبيق على جهازك': 'The app was installed on your device',
+  'حسناً': 'OK',
+  'ثبّت «عين الشمس» على جهازك لفتحه كتطبيق مستقل بلا متصفح.': 'Install “Eye of the Sun” on your device to open it as a standalone app, no browser needed.',
+  'عين الشمس – SUN TRACKING': 'Eye of the Sun – SUN TRACKING',
+  'على آيفون/آيباد: مشاركة ← إضافة إلى الشاشة الرئيسية': 'On iPhone/iPad: Share → Add to Home Screen',
+  'يعمل دون اتصال بعد أول فتح، ويُحدَّث تلقائياً': 'Works offline after the first open and updates automatically',
+  'لتثبيت «عين الشمس» على الشاشة الرئيسية:\n\n1. اضغط زر المشاركة في متصفح سفاري.\n2. اختر «إضافة إلى الشاشة الرئيسية».\n3. اضغط «إضافة».': 'To install “Eye of the Sun” on your Home Screen:\n\n1. Tap the Share button in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap “Add”.',
+  'لتثبيت «عين الشمس» على جهازك:\n\n1. افتح قائمة المتصفح (⋮).\n2. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n3. أكّد التثبيت.': 'To install “Eye of the Sun” on your device:\n\n1. Open the browser menu (⋮).\n2. Choose “Install app” or “Add to Home Screen”.\n3. Confirm the installation.',
 };

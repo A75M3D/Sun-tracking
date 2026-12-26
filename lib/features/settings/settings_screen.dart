@@ -8,6 +8,23 @@ import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
 import '../../services/services.dart';
 import '../../core/l10n.dart';
+import '../../core/widgets/install_app.dart';
+
+
+/// Confirm, sign out completely, and return to the first route (the root
+/// screen, which now shows sign-in). Without the pop, a pushed profile /
+/// settings page stays on top of the login screen and logout looks broken.
+Future<void> confirmSignOut(BuildContext context, AppState state) async {
+  if (!await confirmAction(
+      context, 'تسجيل الخروج'.tr, 'هل تريد تسجيل الخروج؟'.tr,
+      confirmLabel: 'خروج'.tr, danger: true)) {
+    return;
+  }
+  await state.signOut();
+  if (context.mounted) {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+}
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -188,6 +205,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               style: Theme.of(context).textTheme.bodySmall),
         ]),
       ),
+      const InstallAppSettingsCard(),
       SectionTitle('حالة الخدمات'.tr),
       AppCard(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -218,9 +236,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ]),
       ),
       const SizedBox(height: 20),
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.danger,
+          side: const BorderSide(color: AppColors.danger),
+        ),
+        icon: const Icon(Icons.logout_outlined),
+        label: Text('تسجيل الخروج'.tr),
+        onPressed: () => confirmSignOut(context, state),
+      ),
+      const SizedBox(height: 20),
       Center(
         child: Text(
-            'عين الشمس – SUN TRACKING SYSTEM\nATTILA – Engineering Industries & Smart Technologies'.tr,
+            'Sun-Tracker – عين الشمس\nATTILA – Engineering Industries & Smart Technologies'.tr,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall),
       ),
@@ -367,13 +395,7 @@ class ProfileScreen extends StatelessWidget {
         ),
         icon: const Icon(Icons.logout_outlined),
         label: Text('تسجيل الخروج'.tr),
-        onPressed: () async {
-          if (await confirmAction(
-              context, 'تسجيل الخروج'.tr, 'هل تريد تسجيل الخروج؟'.tr,
-              confirmLabel: 'خروج'.tr)) {
-            await state.signOut();
-          }
-        },
+        onPressed: () => confirmSignOut(context, state),
       ),
       const SizedBox(height: 24),
     ]);

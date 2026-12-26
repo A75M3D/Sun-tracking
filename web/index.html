@@ -5,15 +5,84 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="عين الشمس – SUN TRACKING SYSTEM by ATTILA. حركة ذكية.. وطاقة مستمرة.">
+  <meta name="description" content="Sun-Tracker – عين الشمس by ATTILA. حركة ذكية.. وطاقة مستمرة. منظومة تتبع شمسي ذكية: مراقبة حية، تحكم، وإحصائيات إنتاج الطاقة.">
+  <meta name="application-name" content="Sun-Tracker">
   <meta name="theme-color" content="#10243A">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="عين الشمس">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
-  <link rel="icon" type="image/png" href="favicon.png"/>
-  <title>عين الشمس – SUN TRACKING SYSTEM</title>
+  <meta name="apple-mobile-web-app-title" content="Sun-Tracker">
+  <meta name="msapplication-TileColor" content="#10243A">
+  <meta name="msapplication-TileImage" content="icons/Icon-144.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sun-Tracker – عين الشمس • ATTILA">
+  <meta property="og:title" content="Sun-Tracker – عين الشمس">
+  <meta property="og:description" content="حركة ذكية.. وطاقة مستمرة. منظومة تتبع شمسي ذكية من ATTILA: مراقبة حية، تحكم، وإحصائيات إنتاج الطاقة.">
+  <meta property="og:url" content="https://a75m3d.github.io/Sun-tracking/">
+  <meta property="og:image" content="https://a75m3d.github.io/Sun-tracking/icons/Icon-512.png">
+  <meta property="og:locale" content="ar_SD">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Sun-Tracker – عين الشمس">
+  <meta name="twitter:description" content="حركة ذكية.. وطاقة مستمرة. منظومة تتبع شمسي ذكية من ATTILA.">
+  <meta name="twitter:image" content="https://a75m3d.github.io/Sun-tracking/icons/Icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="icons/Icon-152.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/Icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+  <title>Sun-Tracker – عين الشمس | ATTILA</title>
   <link rel="manifest" href="manifest.json">
+  <script>
+    // PWA install bridge: capture beforeinstallprompt before Flutter boots
+    // and expose it to Dart (lib/core/pwa_install_web.dart). State changes
+    // fire an 'attila-pwa' window event.
+    (function () {
+      var deferred = null;
+      var ua = navigator.userAgent || '';
+      var isIOS = /iPhone|iPad|iPod/.test(ua) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      function standalone() {
+        return window.matchMedia('(display-mode: standalone)').matches ||
+          window.matchMedia('(display-mode: minimal-ui)').matches ||
+          navigator.standalone === true;
+      }
+      var api = window.attilaPwa = {
+        canInstall: false,
+        standalone: standalone(),
+        isIOS: isIOS,
+        installed: false,
+        promptInstall: function () {
+          if (!deferred) return Promise.resolve(false);
+          var e = deferred; deferred = null; api.canInstall = false; emit();
+          e.prompt();
+          return e.userChoice.then(function (c) {
+            return c && c.outcome === 'accepted';
+          }).catch(function () { return false; });
+        }
+      };
+      function emit() {
+        api.standalone = standalone();
+        window.dispatchEvent(new CustomEvent('attila-pwa'));
+      }
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferred = e;
+        api.canInstall = true;
+        emit();
+      });
+      window.addEventListener('appinstalled', function () {
+        deferred = null;
+        api.canInstall = false;
+        api.installed = true;
+        emit();
+      });
+      try {
+        window.matchMedia('(display-mode: standalone)')
+          .addEventListener('change', emit);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -31,8 +100,8 @@
 <body>
   <div id="loading" aria-hidden="true">
     <div class="sun">☀</div>
-    <h1>عين الشمس</h1>
-    <p>SUN TRACKING SYSTEM</p>
+    <h1>Sun-Tracker</h1>
+    <p>عين الشمس • ATTILA</p>
     <div class="bar"><i></i></div>
   </div>
   <script>

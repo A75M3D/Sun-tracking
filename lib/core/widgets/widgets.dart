@@ -80,7 +80,7 @@ class BrandWordmark extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('عين الشمس'.tr,
+              Text('Sun-Tracker',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -88,7 +88,7 @@ class BrandWordmark extends StatelessWidget {
                       fontSize: compact ? 15.5 : 21,
                       fontWeight: FontWeight.w800,
                       height: 1.2)),
-              Text('SUN TRACKING • ATTILA',
+              Text('عين الشمس • ATTILA'.tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

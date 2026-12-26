@@ -1,5 +1,5 @@
 name: sun_tracking_mobile
-description: "عين الشمس – SUN TRACKING SYSTEM by ATTILA. حركة ذكية.. وطاقة مستمرة."
+description: "Sun-Tracker – عين الشمس by ATTILA. حركة ذكية.. وطاقة مستمرة."
 publish_to: 'none'
 version: 1.0.0+1
 environment:

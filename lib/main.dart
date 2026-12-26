@@ -5,6 +5,9 @@ import 'package:provider/provider.dart';
 
 import 'core/app_state.dart';
 import 'core/l10n.dart';
+import 'core/pwa_install_stub.dart'
+    if (dart.library.html) 'core/pwa_install_web.dart';
+import 'core/widgets/install_app.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/cairo_loader.dart';
 import 'core/widgets/responsive.dart';
@@ -20,6 +23,7 @@ import 'services/services.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  initPwaInstall();
   await loadCairoFonts();
   await Hive.initFlutter();
   await FirebaseBootstrap.init();
@@ -40,7 +44,7 @@ class SunTrackingApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return MaterialApp(
-      title: 'عين الشمس – SUN TRACKING SYSTEM'.tr,
+      title: 'Sun-Tracker – عين الشمس'.tr,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
@@ -113,7 +117,14 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int _index = 0;
+  // PWA shortcut deep links (manifest shortcuts): ?tab=devices|control|stats
+  int _index = switch (Uri.base.queryParameters['tab']) {
+    'devices' => 1,
+    'monitoring' => 2,
+    'control' => 3,
+    'stats' => 4,
+    _ => 0,
+  };
 
   void _push(BuildContext context, String title, Widget page) {
     Navigator.push(
@@ -162,6 +173,7 @@ class _MainShellState extends State<MainShell> {
           padding: EdgeInsetsDirectional.only(end: 8),
           child: StatusPill(label: 'محاكاة Demo'.tr, color: AppColors.primaryDark),
         ),
+      const InstallAppHeaderButton(),
       TextButton(
         style: TextButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 6),

@@ -1,34 +1,145 @@
 {
-    "name": "عين الشمس – SUN TRACKING SYSTEM",
-    "short_name": "عين الشمس",
-    "start_url": ".",
-    "display": "standalone",
-    "background_color": "#10243A",
-    "theme_color": "#F59E0B",
-    "description": "عين الشمس – SUN TRACKING SYSTEM by ATTILA. حركة ذكية.. وطاقة مستمرة.",
-    "prefer_related_applications": false,
-    "icons": [
+  "background_color": "#0B1A2C",
+  "categories": [
+    "utilities",
+    "productivity",
+    "business"
+  ],
+  "description": "Sun-Tracker – عين الشمس by ATTILA. حركة ذكية.. وطاقة مستمرة. منظومة تتبع شمسي ذكية: مراقبة حية، تحكم، وإحصائيات إنتاج الطاقة.",
+  "dir": "rtl",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icons/icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "any",
+      "src": "icons/icon-maskable.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "any",
+      "sizes": "72x72",
+      "src": "icons/Icon-72.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "96x96",
+      "src": "icons/Icon-96.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "128x128",
+      "src": "icons/Icon-128.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "144x144",
+      "src": "icons/Icon-144.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "152x152",
+      "src": "icons/Icon-152.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "180x180",
+      "src": "icons/Icon-180.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icons/Icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "384x384",
+      "src": "icons/Icon-384.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icons/Icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "192x192",
+      "src": "icons/Icon-maskable-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icons/Icon-maskable-512.png",
+      "type": "image/png"
+    }
+  ],
+  "id": "./",
+  "lang": "ar",
+  "name": "Sun-Tracker – عين الشمس",
+  "orientation": "any",
+  "prefer_related_applications": false,
+  "scope": "./",
+  "short_name": "Sun-Tracker",
+  "shortcuts": [
+    {
+      "description": "منظومات التتبع الشمسي المرتبطة بحسابك",
+      "icons": [
         {
-            "src": "icons/Icon-192.png",
-            "sizes": "192x192",
-            "type": "image/png"
-        },
-        {
-            "src": "icons/Icon-512.png",
-            "sizes": "512x512",
-            "type": "image/png"
-        },
-        {
-            "src": "icons/Icon-maskable-192.png",
-            "sizes": "192x192",
-            "type": "image/png",
-            "purpose": "maskable"
-        },
-        {
-            "src": "icons/Icon-maskable-512.png",
-            "sizes": "512x512",
-            "type": "image/png",
-            "purpose": "maskable"
+          "sizes": "any",
+          "src": "icons/icon.svg",
+          "type": "image/svg+xml"
         }
-    ]
+      ],
+      "name": "الأجهزة",
+      "short_name": "الأجهزة",
+      "url": "./?tab=devices"
+    },
+    {
+      "description": "التحكم بأوامر منظومة التتبع",
+      "icons": [
+        {
+          "sizes": "any",
+          "src": "icons/icon.svg",
+          "type": "image/svg+xml"
+        }
+      ],
+      "name": "التحكم",
+      "short_name": "التحكم",
+      "url": "./?tab=control"
+    },
+    {
+      "description": "إحصائيات إنتاج الطاقة",
+      "icons": [
+        {
+          "sizes": "any",
+          "src": "icons/icon.svg",
+          "type": "image/svg+xml"
+        }
+      ],
+      "name": "الإحصائيات",
+      "short_name": "الإحصائيات",
+      "url": "./?tab=stats"
+    }
+  ],
+  "start_url": "./",
+  "theme_color": "#10243A"
 }

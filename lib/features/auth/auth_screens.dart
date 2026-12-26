@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_state.dart';
@@ -132,8 +133,8 @@ class _SplashScreenState extends State<SplashScreen>
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         const BrandLogo(size: 104, onDark: true),
                         const SizedBox(height: 24),
-                        Text('عين الشمس'.tr,
-                            style: const TextStyle(
+                        const Text('Sun-Tracker',
+                            style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 40,
                                 fontWeight: FontWeight.w800,
@@ -142,7 +143,7 @@ class _SplashScreenState extends State<SplashScreen>
                                   Shadow(color: Colors.black54, blurRadius: 18)
                                 ])),
                         const SizedBox(height: 6),
-                        const Text('SUN TRACKING SYSTEM',
+                        Text('عين الشمس • ATTILA'.tr,
                             style: TextStyle(
                                 color: Color(0xFFFBBF24),
                                 fontSize: 13,
@@ -471,7 +472,7 @@ class _AuthShell extends StatelessWidget {
               if (!wide) ...[
                 const Center(child: BrandLogo(size: 76)),
                 const SizedBox(height: 16),
-                Text('عين الشمس'.tr,
+                const Text('Sun-Tracker',
                     textAlign: TextAlign.center,
                     style:
                         TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
@@ -644,7 +645,16 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController(), _password = TextEditingController();
-  bool _busy = false, _obscure = true;
+  bool _busy = false, _obscure = true, _remember = true;
+  @override
+  void initState() {
+    super.initState();
+    final remembered = context.read<AppState>().rememberedEmail;
+    if (remembered != null && remembered.isNotEmpty) {
+      _email.text = remembered;
+      _remember = true;
+    }
+  }
   @override
   void dispose() {
     _email.dispose();
@@ -655,11 +665,18 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
-    final result = await context
-        .read<AppState>()
-        .signIn(_email.text.trim(), _password.text);
+    final state = context.read<AppState>();
+    final email = _email.text.trim();
+    final result = await state.signIn(email, _password.text);
     if (!mounted) return;
     setState(() => _busy = false);
+    if (result == null || result == AppState.verifySentinel) {
+      // Remember the email only; the password stays with browser/OS autofill.
+      await state.setRememberedEmail(email, _remember);
+      // Lets the browser/password manager offer to save the credentials.
+      TextInput.finishAutofillContext();
+    }
+    if (!mounted) return;
     if (result == AppState.verifySentinel) {
       widget.onVerify();
     } else if (result != null) {
@@ -674,13 +691,16 @@ class _LoginScreenState extends State<LoginScreen> {
             'سجل الدخول لمراقبة منظومتك والتحكم بها. تأكيد البريد إلزامي قبل الدخول.'.tr,
         child: Form(
           key: _form,
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          child: AutofillGroup(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
             TextFormField(
                 controller: _email,
                 validator: _emailValidator,
                 keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
+                autofillHints: const [AutofillHints.username, AutofillHints.email],
+                textInputAction: TextInputAction.next,
                 textDirection: TextDirection.ltr,
                 decoration: InputDecoration(
                     labelText: 'البريد الإلكتروني'.tr,
@@ -692,6 +712,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 validator: _passwordValidator,
                 obscureText: _obscure,
                 autofillHints: const [AutofillHints.password],
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _submit(),
                 decoration: InputDecoration(
                     labelText: 'كلمة المرور'.tr,
                     prefixIcon: const Icon(Icons.lock_outlined),
@@ -701,11 +723,22 @@ class _LoginScreenState extends State<LoginScreen> {
                             : Icons.visibility_off_outlined),
                         onPressed: () =>
                             setState(() => _obscure = !_obscure)))),
-            Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                    onPressed: widget.onForgot,
-                    child: Text('نسيت كلمة المرور؟'.tr))),
+            Row(children: [
+              Checkbox(
+                value: _remember,
+                visualDensity: VisualDensity.compact,
+                onChanged: (v) => setState(() => _remember = v ?? false),
+              ),
+              Expanded(
+                child: InkWell(
+                  onTap: () => setState(() => _remember = !_remember),
+                  child: Text('تذكّرني'.tr),
+                ),
+              ),
+              TextButton(
+                  onPressed: widget.onForgot,
+                  child: Text('نسيت كلمة المرور؟'.tr)),
+            ]),
             const SizedBox(height: 8),
             _BusyButton(label: 'تسجيل الدخول'.tr, busy: _busy, onPressed: _submit),
             const SizedBox(height: 20),
@@ -727,7 +760,7 @@ class _LoginScreenState extends State<LoginScreen> {
             TextButton(
                 onPressed: widget.onRegister,
                 child: Text('ليس لديك حساب؟ أنشئ حساباً جديداً'.tr)),
-          ]),
+                  ])),
         ),
       );
 }
@@ -764,6 +797,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (result == AppState.verifySentinel) {
+      TextInput.finishAutofillContext();
       widget.onVerify();
     } else if (result != null) {
       showAppSnack(context, result, error: true);
@@ -777,8 +811,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         onBack: widget.onLogin,
         child: Form(
           key: _form,
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          child: AutofillGroup(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
             TextFormField(
                 controller: _name,
                 validator: (v) => (v == null || v.trim().length < 3)
@@ -793,7 +829,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 controller: _email,
                 validator: _emailValidator,
                 keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
+                autofillHints: const [AutofillHints.username, AutofillHints.email],
                 textDirection: TextDirection.ltr,
                 decoration: InputDecoration(
                     labelText: 'البريد الإلكتروني'.tr,
@@ -812,6 +848,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 controller: _password,
                 validator: _passwordValidator,
                 obscureText: _obscure,
+                autofillHints: const [AutofillHints.newPassword],
                 decoration: InputDecoration(
                     labelText: 'كلمة المرور'.tr,
                     helperText: '8 أحرف على الأقل'.tr,
@@ -826,6 +863,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             TextFormField(
                 controller: _confirm,
                 obscureText: _obscure,
+                autofillHints: const [AutofillHints.newPassword],
                 validator: (v) =>
                     v != _password.text ? 'كلمتا المرور غير متطابقتين'.tr : null,
                 decoration: InputDecoration(
@@ -840,7 +878,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             TextButton(
                 onPressed: widget.onLogin,
                 child: Text('لديك حساب؟ سجل الدخول'.tr)),
-          ]),
+                  ])),
         ),
       );
 }

@@ -39,6 +39,22 @@ class AppState extends ChangeNotifier {
   /// Email awaiting verification, when sign-in/register was blocked.
   String? pendingVerificationEmail;
 
+  /// Email remembered for the sign-in form ("تذكّرني"). The password is
+  /// never stored by the app; it is left to the browser/OS autofill.
+  String? rememberedEmail;
+
+  Future<void> setRememberedEmail(String email, bool remember) async {
+    rememberedEmail = remember && email.isNotEmpty ? email : null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (rememberedEmail != null) {
+        await prefs.setString('rememberedEmail', rememberedEmail!);
+      } else {
+        await prefs.remove('rememberedEmail');
+      }
+    } catch (_) {}
+  }
+
   bool get isAdmin =>
       user != null &&
       (demoSession ||
@@ -75,6 +91,7 @@ class AppState extends ChangeNotifier {
     demoMode = prefs.getBool('demoMode') ?? true;
     themeMode = ThemeMode.values[prefs.getInt('themeMode') ?? 0];
     localeCode = prefs.getString('localeCode') ?? 'ar';
+    rememberedEmail = prefs.getString('rememberedEmail');
     appIsEnglish = isEnglish;
     final rawUser = prefs.getString('sessionUser');
     if (rawUser != null) {
@@ -156,8 +173,11 @@ class AppState extends ChangeNotifier {
     await prefs.setInt('themeMode', themeMode.index);
     await prefs.setString('localeCode', localeCode);
     await prefs.setBool('demoSession', demoSession);
-    if (user != null)
+    if (user != null) {
       await prefs.setString('sessionUser', jsonEncode(user!.toJson()));
+    } else {
+      await prefs.remove('sessionUser');
+    }
     await prefs.setStringList(
         'devices', devices.map((d) => jsonEncode(d.toJson())).toList());
   }
@@ -360,8 +380,11 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Full sign-out: Firebase session, in-memory account data, and the
+  /// persisted local session. Local state is cleared and listeners are
+  /// notified even if the Firebase call fails or hangs, so the UI always
+  /// returns to the sign-in screen immediately.
   Future<void> signOut() async {
-    await auth.signOut();
     user = null;
     demoSession = false;
     pendingVerificationEmail = null;
@@ -371,10 +394,20 @@ class AppState extends ChangeNotifier {
     telemetry = null;
     commandLog.clear();
     alerts.clear();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('sessionUser');
-    await prefs.remove('devices');
-    await prefs.remove('demoSession');
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('sessionUser');
+      await prefs.remove('devices');
+      await prefs.remove('demoSession');
+    } catch (_) {
+      // Local cleanup is best-effort; in-memory session is already gone.
+    }
+    try {
+      await auth.signOut().timeout(const Duration(seconds: 10));
+    } catch (_) {
+      // Offline / Firebase error must never trap the user in the app.
+    }
     notifyListeners();
   }
 
