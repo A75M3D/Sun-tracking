@@ -641,6 +641,12 @@ const Map<String, String> _arToEn = {
   '−3° ميل': '−3° tilt',
   '−5° دوران': '−5° rotation',
   'تثبيت التطبيق': 'Install app',
+  'تثبيت': 'Install',
+  'ثبّت Sun-Tracker على جهازك': 'Install Sun-Tracker on your device',
+  'افتحه كتطبيق مستقل بسرعة، ويعمل دون اتصال بعد أول فتح.':
+      'Open it fast as a standalone app — works offline after the first open.',
+  'لاحقاً': 'Later',
+  'إغلاق': 'Close',
   'تم تثبيت التطبيق على جهازك': 'The app was installed on your device',
   'حسناً': 'OK',
   'ثبّت «عين الشمس» على جهازك لفتحه كتطبيق مستقل بلا متصفح.': 'Install “Eye of the Sun” on your device to open it as a standalone app, no browser needed.',

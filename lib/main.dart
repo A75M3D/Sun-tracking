@@ -61,7 +61,7 @@ class SunTrackingApp extends StatelessWidget {
             .clamp(minScaleFactor: 0.85, maxScaleFactor: 1.3);
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: scaler),
-          child: child ?? const SizedBox.shrink(),
+          child: InstallAppPopup(child: child ?? const SizedBox.shrink()),
         );
       },
       home: const RootScreen(),
