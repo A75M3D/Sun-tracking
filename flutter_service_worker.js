@@ -49,10 +49,10 @@ const RESOURCES = {"canvaskit/canvaskit.js": "140ccb7d34d0a55065fbd422b843add6",
 "canvaskit/canvaskit.wasm": "07b9f5853202304d3b0749d9306573cc",
 "canvaskit/canvaskit.js.symbols": "58832fbed59e00d2190aa295c4d70360",
 "flutter.js": "888483df48293866f9f41d3d9274a779",
-"flutter_bootstrap.js": "5b53f6ab86a2b9a0af28537e6ac243a0",
-"index.html": "8bab97e8c4f89059a72188ba0c4ad9c6",
-"/": "8bab97e8c4f89059a72188ba0c4ad9c6",
-"main.dart.js": "294c3f572a6d04ccaaad484ba3c44544",
+"flutter_bootstrap.js": "64ed121ed3d4b7281e4b721781c9fbef",
+"index.html": "92d5571a6e78f9d0eb47040584a513f5",
+"/": "92d5571a6e78f9d0eb47040584a513f5",
+"main.dart.js": "f1fd5b4a9436ac1e776a74121f7b9485",
 "version.json": "3f61a391add3e3481442ff5e1a002da6",
 "assets/packages/cupertino_icons/assets/CupertinoIcons.ttf": "33b7d9392238c04c131b6ce224e13711",
 "assets/fonts/MaterialIcons-Regular.otf": "9eff31d11fa75ceca288cb8c83890dc7",
@@ -64,7 +64,7 @@ const RESOURCES = {"canvaskit/canvaskit.js": "140ccb7d34d0a55065fbd422b843add6",
 "assets/NOTICES": "22e8223565915eea40ca5ad10f801887",
 "icons/icon.svg": "fa221865634d9cf150e07775b0d1e5e9",
 "icons/icon-maskable.svg": "a4f0ab7a76e4ed2b4e32778c8ee511fc",
-"manifest.json": "cfb7781bf940f0e525e2773461412f13"};
+"manifest.json": "d1ecb14fd10150e2b3c525ae3e55b3f6"};
 // The application shell files that are downloaded before a service worker can
 // start.
 const CORE = ["main.dart.js",
