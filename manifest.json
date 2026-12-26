@@ -1,0 +1,12 @@
+{
+    "name": "عين الشمس – SUN TRACKING SYSTEM",
+    "short_name": "عين الشمس",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#10243A",
+    "theme_color": "#F59E0B",
+    "description": "عين الشمس – SUN TRACKING SYSTEM by ATTILA. حركة ذكية.. وطاقة مستمرة.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": []
+}
