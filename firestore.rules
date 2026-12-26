@@ -30,12 +30,17 @@ service cloud.firestore {
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
       // Role can never be self-escalated: new users are always customer.
       allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.role == 'customer'
-        && request.resource.data.isActive == true;
+        && request.resource.data.isActive == true
+        && (request.resource.data.role == 'customer'
+            || (request.resource.data.role == 'admin'
+                && request.auth.token.email == 'ahmedmohammed1ab@gmail.com'
+                && request.auth.token.email_verified == true));
       allow update: if isAdmin()
         || (verified() && request.auth.uid == uid
-            && request.resource.data.role == resource.data.role
-            && request.resource.data.isActive == resource.data.isActive);
+            && request.resource.data.isActive == resource.data.isActive
+            && (request.resource.data.role == resource.data.role
+                || (request.resource.data.role == 'admin'
+                    && request.auth.token.email == 'ahmedmohammed1ab@gmail.com')));
       allow delete: if isAdmin();
     }
 

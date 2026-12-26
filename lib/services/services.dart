@@ -70,25 +70,46 @@ class AuthService {
   bool get currentEmailVerified =>
       cloud && (FirebaseAuth.instance.currentUser?.emailVerified ?? false);
 
+  static const adminEmail = 'ahmedmohammed1ab@gmail.com';
+
   Future<AppUser> _profileFor(User fbUser, String email) async {
     final ref = FirebaseFirestore.instance.collection('users').doc(fbUser.uid);
     final doc = await ref.get();
+    // The owner admin identity (mirrored in firestore.rules) always
+    // carries role=admin in its Firestore profile.
+    final owner = email.toLowerCase() == adminEmail;
     if (!doc.exists) {
       final created = AppUser(
           uid: fbUser.uid,
           fullName: fbUser.displayName ?? '',
           email: email,
+          role: owner ? UserRole.admin : UserRole.customer,
           emailVerified: true);
       await ref.set(
           {...created.toJson(), 'createdAt': FieldValue.serverTimestamp()});
       return created;
     }
-    final user = AppUser.fromJson(doc.data()!);
-    if (!user.emailVerified) {
-      await ref.update({'emailVerified': true});
-      return user.copyWith(emailVerified: true);
+    var user = AppUser.fromJson(doc.data()!);
+    final fixes = <String, dynamic>{};
+    if (!user.emailVerified) fixes['emailVerified'] = true;
+    if (owner && !user.role.isAdmin) fixes['role'] = 'admin';
+    if (fixes.isNotEmpty) {
+      await ref.update(fixes);
+      user = user.copyWith(
+          emailVerified: true,
+          role: owner ? UserRole.admin : user.role);
     }
     return user;
+  }
+
+  /// Fresh Firestore profile for the current Firebase session, or null.
+  Future<AppUser?> refreshProfile() async {
+    final u = cloud ? FirebaseAuth.instance.currentUser : null;
+    if (u == null) return null;
+    await u.reload();
+    final fbUser = FirebaseAuth.instance.currentUser;
+    if (fbUser == null || !fbUser.emailVerified) return null;
+    return _profileFor(fbUser, fbUser.email ?? '');
   }
 
   /// Sign-in is blocked until the email verification link is confirmed.
@@ -113,7 +134,13 @@ class AuthService {
         .createUserWithEmailAndPassword(email: email, password: password);
     await cred.user!.updateDisplayName(name);
     final user = AppUser(
-        uid: cred.user!.uid, fullName: name, email: email, phone: phone);
+        uid: cred.user!.uid,
+        fullName: name,
+        email: email,
+        phone: phone,
+        role: email.toLowerCase() == adminEmail
+            ? UserRole.admin
+            : UserRole.customer);
     await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
       ...user.toJson(),
       'createdAt': FieldValue.serverTimestamp(),

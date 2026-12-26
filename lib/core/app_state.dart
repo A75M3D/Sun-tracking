@@ -55,11 +55,15 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Real admin only: Firebase session, verified email, and role=admin
+  /// read from the Firestore profile. Demo/local sessions never qualify.
   bool get isAdmin =>
+      cloudReady &&
+      !demoSession &&
       user != null &&
-      (demoSession ||
-          (user!.emailVerified &&
-              (user!.role.isAdmin || user!.email == adminEmail)));
+      user!.emailVerified &&
+      user!.isActive &&
+      user!.role.isAdmin;
   List<SolarDevice> devices = [];
   String? selectedDeviceId;
   Telemetry? telemetry;
@@ -104,9 +108,13 @@ class AppState extends ChangeNotifier {
         user = restored;
       } else if (cloudReady &&
           auth.currentUid == restored.uid &&
-          auth.currentEmailVerified &&
-          restored.emailVerified) {
-        user = restored.isActive ? restored : null;
+          auth.currentEmailVerified) {
+        // Never trust the locally stored role: re-read the Firestore
+        // profile (role/isActive/emailVerified) on every restore.
+        final fresh = await auth.refreshProfile();
+        user = (fresh != null && fresh.isActive && fresh.emailVerified)
+            ? fresh
+            : null;
       } else {
         // Unverified / local-only sessions never restore into the app.
         user = null;
@@ -313,8 +321,7 @@ class AppState extends ChangeNotifier {
     user = AppUser(
         uid: 'demo-session',
         fullName: 'مستخدم تجريبي'.tr,
-        email: 'demo@attila.simulation',
-        role: UserRole.admin);
+        email: 'demo@attila.simulation');
     if (devices.isEmpty) {
       devices = [
         SolarDevice(
@@ -510,8 +517,6 @@ class AppState extends ChangeNotifier {
   List<ActivityEntry> adminActivity = [];
   Map<String, dynamic> adminSettings = {};
 
-  /// True when admin data is simulation (demo session), never real.
-  bool get adminSimulated => demoSession || !cloudReady;
 
   Future<void> loadAdmin({bool force = false}) async {
     if (!isAdmin || adminLoading || (adminLoaded && !force)) return;
@@ -519,63 +524,19 @@ class AppState extends ChangeNotifier {
     adminError = null;
     notifyListeners();
     try {
-      if (adminSimulated) {
-        _seedAdminSimulation();
-      } else {
-        adminUsers = await adminService.users();
-        adminDevices = await adminService.devices();
-        adminCommands = await adminService.commands();
-        adminAlerts = await adminService.alerts();
-        adminActivity = await adminService.activity();
-        adminSettings = await adminService.systemSettings();
-      }
+      // Real Firestore data only; empty collections stay empty.
+      adminUsers = await adminService.users();
+      adminDevices = await adminService.devices();
+      adminCommands = await adminService.commands();
+      adminAlerts = await adminService.alerts();
+      adminActivity = await adminService.activity();
+      adminSettings = await adminService.systemSettings();
       adminLoaded = true;
     } catch (e) {
       adminError = 'تعذر تحميل بيانات المنصة. تحقق من الاتصال وصلاحيات الأدمن.'.tr;
     }
     adminLoading = false;
     notifyListeners();
-  }
-
-  void _seedAdminSimulation() {
-    final now = DateTime.now();
-    adminUsers = [
-      AppUser(
-          uid: 'sim-admin',
-          fullName: 'مدير تجريبي (محاكاة)'.tr,
-          email: 'admin@simulation',
-          role: UserRole.admin,
-          emailVerified: true),
-      AppUser(
-          uid: 'sim-tech',
-          fullName: 'فني تجريبي (محاكاة)'.tr,
-          email: 'tech@simulation',
-          phone: '0900000000',
-          role: UserRole.technician,
-          emailVerified: true),
-      AppUser(
-          uid: 'sim-customer',
-          fullName: 'عميل تجريبي (محاكاة)'.tr,
-          email: 'customer@simulation',
-          emailVerified: true),
-      AppUser(
-          uid: 'sim-pending',
-          fullName: 'حساب بانتظار التأكيد (محاكاة)'.tr,
-          email: 'pending@simulation'),
-    ];
-    adminDevices = devices;
-    adminCommands = commandLog;
-    adminAlerts = alerts;
-    adminActivity = [
-      ActivityEntry(
-          id: 'sim-a1',
-          actorEmail: 'admin@simulation',
-          action: 'دخول تجريبي'.tr,
-          details: 'بيانات محاكاة لعرض لوحة الأدمن — ليست نشاطاً حقيقياً'.tr,
-          createdAt: now,
-          simulated: true),
-    ];
-    adminSettings = {'maintenanceMode': false, 'demoMode': true};
   }
 
   Future<String?> adminUpdateUser(AppUser target,
@@ -587,12 +548,10 @@ class AppState extends ChangeNotifier {
     final updated = target.copyWith(
         role: role ?? target.role, isActive: isActive ?? target.isActive);
     try {
-      if (!adminSimulated) {
-        await adminService.updateUser(target.uid, {
-          'role': updated.role.name,
-          'isActive': updated.isActive,
-        });
-      }
+      await adminService.updateUser(target.uid, {
+        'role': updated.role.name,
+        'isActive': updated.isActive,
+      });
       adminUsers =
           adminUsers.map((u) => u.uid == target.uid ? updated : u).toList();
       await _logAdmin(role != null ? 'تغيير دور مستخدم'.tr : 'تفعيل/تعطيل مستخدم'.tr,
@@ -607,7 +566,7 @@ class AppState extends ChangeNotifier {
   Future<String?> adminSaveSettings(Map<String, dynamic> values) async {
     if (!isAdmin) return 'غير مصرح'.tr;
     try {
-      if (!adminSimulated) await adminService.saveSystemSettings(values);
+      await adminService.saveSystemSettings(values);
       adminSettings = {...adminSettings, ...values};
       await _logAdmin('تحديث إعدادات المنصة'.tr, values.keys.join('، '.tr));
       notifyListeners();
@@ -624,15 +583,13 @@ class AppState extends ChangeNotifier {
       action: action,
       details: details,
       createdAt: DateTime.now(),
-      simulated: adminSimulated,
+      simulated: false,
     );
     adminActivity = [entry, ...adminActivity];
-    if (!adminSimulated) {
-      try {
-        await adminService.logActivity(entry);
-      } catch (_) {
-        // Activity logging must not block the admin action itself.
-      }
+    try {
+      await adminService.logActivity(entry);
+    } catch (_) {
+      // Activity logging must not block the admin action itself.
     }
   }
 

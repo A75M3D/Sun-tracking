@@ -71,23 +71,16 @@ void main() {
       state.dispose();
     });
 
-    test('demo session is labelled simulation with admin preview', () async {
+    test('demo session never grants admin', () async {
       SharedPreferences.setMockInitialValues({});
       final state = AppState();
       await state.load();
       await state.enterDemo();
       expect(state.demoSession, isTrue);
-      expect(state.isAdmin, isTrue);
-      expect(state.adminSimulated, isTrue);
+      expect(state.isAdmin, isFalse);
       await state.loadAdmin();
-      expect(state.adminUsers, isNotEmpty);
-      expect(state.adminActivity.first.simulated, isTrue);
-      // Admin edits work inside simulation and are logged.
-      final target = state.adminUsers[2];
-      expect(await state.adminUpdateUser(target, role: UserRole.technician),
-          isNull);
-      expect(state.adminUsers[2].role, UserRole.technician);
-      expect(state.adminActivity.first.action, contains('دور'));
+      expect(state.adminUsers, isEmpty);
+      expect(state.adminLoaded, isFalse);
       state.dispose();
     });
 
@@ -113,8 +106,9 @@ void main() {
     await state.load();
     await tester.pumpWidget(ChangeNotifierProvider.value(
         value: state, child: const SunTrackingApp()));
-    expect(find.text('ATTILA-Sun Tracking System'), findsOneWidget);
-    expect(Directionality.of(tester.element(find.text('ATTILA-Sun Tracking System'))),
+    expect(find.text('ATTILA'), findsOneWidget);
+    expect(find.text('Sun Tracking System'), findsOneWidget);
+    expect(Directionality.of(tester.element(find.text('ATTILA'))),
         TextDirection.rtl);
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpWidget(const SizedBox());

@@ -11,8 +11,8 @@ import '../../data/models/models.dart';
 import '../dashboard/dashboard_screen.dart' show fmt;
 import '../../core/l10n.dart';
 
-/// Full admin console. Real Firestore data for verified admins;
-/// clearly-labelled simulation inside a demo session. Never mixed.
+/// Full admin console. Real Firestore data only, for Firebase-verified
+/// accounts whose Firestore profile carries role=admin. No simulation.
 class AdminScreen extends StatefulWidget {
   AdminScreen({super.key, this.initialTab = 0});
   final int initialTab;
@@ -68,15 +68,11 @@ class _AdminScreenState extends State<AdminScreen> {
           PageHeader(
             eyebrow: 'ATTILA Admin',
             title: 'لوحة تحكم الأدمن'.tr,
-            subtitle: state.adminSimulated
-                ? 'وضع محاكاة موسوم — البيانات ليست حقيقية.'.tr
-                : 'مراقبة المنصة وإدارتها من بيانات Firestore الحقيقية.'.tr,
+            subtitle: 'مراقبة المنصة وإدارتها من بيانات Firestore الحقيقية.'.tr,
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               StatusPill(
-                label: state.adminSimulated ? 'محاكاة'.tr : 'بيانات حقيقية'.tr,
-                color: state.adminSimulated
-                    ? AppColors.primaryDark
-                    : AppColors.success,
+                label: 'بيانات حقيقية'.tr,
+                color: AppColors.success,
               ),
               const SizedBox(width: 8),
               IconButton(
@@ -86,12 +82,6 @@ class _AdminScreenState extends State<AdminScreen> {
               ),
             ]),
           ),
-          if (state.adminSimulated)
-            InfoBanner(
-              title: 'بيانات محاكاة'.tr,
-              message:
-                  'أنت داخل جلسة تجريبية؛ كل ما هنا عيّنة موسومة لعرض اللوحة، ولا يمثل مستخدمين أو أجهزة حقيقية.'.tr,
-            ),
         ]),
       ),
       if (!desktop)

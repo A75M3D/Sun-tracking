@@ -17,6 +17,7 @@ import 'package:sun_tracking_mobile/features/settings/settings_screen.dart';
 import 'package:sun_tracking_mobile/features/statistics/statistics_screen.dart';
 import 'package:sun_tracking_mobile/data/models/models.dart';
 import 'package:sun_tracking_mobile/main.dart';
+import 'package:sun_tracking_mobile/services/services.dart';
 
 Future<void> _loadFont(String family, String path) async {
   final file = File(path);
@@ -47,7 +48,19 @@ Future<AppState> _demoState() async {
   await state.load();
   state.onboarded = true;
   await state.enterDemo();
-  await state.loadAdmin();
+  // Test fixture only: a verified Firestore admin profile, so the real
+  // admin console renders. Production has no simulation path.
+  FirebaseBootstrap.available = true;
+  state.demoSession = false;
+  state.user = const AppUser(
+      uid: 'admin-1',
+      fullName: 'مدير المنصة',
+      email: AppState.adminEmail,
+      role: UserRole.admin,
+      emailVerified: true);
+  state.adminLoaded = true;
+  state.adminUsers = [state.user!];
+  state.adminSettings = {'maintenanceMode': false, 'demoMode': true};
   // Freeze time-dependent data so goldens are deterministic.
   final fixed = DateTime(2026, 12, 26, 10, 30);
   state.devices = [
