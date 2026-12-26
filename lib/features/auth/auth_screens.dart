@@ -142,32 +142,28 @@ class _SplashScreenState extends State<SplashScreen>
                             children: [
                               const BrandLogo(size: 104, onDark: true),
                               const SizedBox(height: 24),
-                              Text('ATTILA-Sun Tracking System',
+                              Text('ATTILA',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                       color: Colors.white,
                                       fontSize:
-                                          (size.width * .07).clamp(28.0, 48.0),
+                                          (size.width * .14).clamp(44.0, 84.0),
                                       fontWeight: FontWeight.w800,
-                                      height: 1.25,
+                                      letterSpacing: 4,
+                                      height: 1.1,
                                       shadows: const [
                                         Shadow(
                                             color: Colors.black54,
                                             blurRadius: 18)
                                       ])),
-                              const SizedBox(height: 10),
-                              Text('عين الشمس'.tr,
+                              const SizedBox(height: 6),
+                              const Text('Sun Tracking System',
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       color: Color(0xFFFBBF24),
-                                      fontSize: 12,
-                                      letterSpacing: 2,
+                                      fontSize: 11,
+                                      letterSpacing: 3,
                                       fontWeight: FontWeight.w700)),
-                              const SizedBox(height: 8),
-                              Text('حركة ذكية.. وطاقة مستمرة'.tr,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                      color: Colors.white70, fontSize: 13)),
                             ]),
                       ),
                     ),
