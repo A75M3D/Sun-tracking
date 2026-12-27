@@ -95,6 +95,9 @@
     #loading .bar{width:180px;height:5px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
     #loading .bar i{display:block;height:100%;width:40%;border-radius:99px;background:#F59E0B;animation:slide 1.1s ease-in-out infinite alternate}
     @keyframes slide{from{transform:translateX(120px)}to{transform:translateX(-60px)}}
+    #force-update{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9999;display:flex;align-items:center;gap:7px;padding:11px 16px;border:0;border-radius:999px;background:#F59E0B;color:#10243A;font-family:'Cairo',sans-serif;font-size:15px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
+    #force-update:active{transform:scale(.97)}
+    #force-update[disabled]{opacity:.75;cursor:wait}
   </style>
 </head>
 <body>
@@ -103,6 +106,37 @@
     <h1>Sun-Tracker-ST</h1>
     <div class="bar"><i></i></div>
   </div>
+  <button id="force-update" type="button" aria-label="تحديث إجباري: حذف الكاش وإظهار آخر نسخة">↻ تحديث إجباري</button>
+  <script>
+    // Force update: clear Cache Storage + unregister/update the service
+    // worker, then reload with a fresh version parameter so the browser
+    // fetches the latest build. Login data and user settings
+    // (localStorage / IndexedDB) are deliberately left untouched.
+    document.getElementById('force-update').addEventListener('click', async function () {
+      var btn = this;
+      btn.disabled = true;
+      btn.textContent = '… جارٍ التحديث';
+      try {
+        if ('caches' in window) {
+          var keys = await caches.keys();
+          await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+        }
+      } catch (e) {}
+      try {
+        if ('serviceWorker' in navigator) {
+          var regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(function (r) {
+            return r.update().catch(function () {}).then(function () {
+              return r.unregister();
+            });
+          }));
+        }
+      } catch (e) {}
+      var url = new URL(window.location.href);
+      url.searchParams.set('v', Date.now().toString());
+      window.location.replace(url.toString());
+    });
+  </script>
   <script>
     window.addEventListener('flutter-first-frame', function () {
       var el = document.getElementById('loading');
