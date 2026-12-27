@@ -27,25 +27,20 @@ class DashboardScreen extends StatelessWidget {
               'أضف منظومتك الأولى من تبويب الأجهزة لبدء المراقبة والتحكم.'.tr);
     }
     final wide = Responsive.width(context) >= 900;
-    final hero = _HeroCard(device: device, t: t, demo: state.demoMode);
-    final battery = _BatteryCard(t: t);
+    final hero =
+        _HeroCard(device: device, t: t, online: state.selectedDeviceOnline);
+    final battery = _BatteryCard(t: t, simulation: state.isSimulation);
     return ListView(padding: Responsive.pagePadding(context), children: [
       PageHeader(
         eyebrow: 'لوحة التحكم'.tr,
         title: 'مرحباً، ${(state.user?.fullName.tr.split(' ').first ?? '')}'.tr,
         subtitle: 'نظرة شاملة على أداء منظومتك الشمسية الآن.'.tr,
         trailing: state.demoSession && Responsive.isPhone(context)
-            ? StatusPill(
-                label: 'محاكاة Demo'.tr, color: AppColors.primaryDark)
+            ? StatusPill(label: 'محاكاة Demo'.tr, color: AppColors.primaryDark)
             : null,
       ),
-      if (state.demoMode) ...[
-        InfoBanner(
-          title: 'وضع تجريبي Demo'.tr,
-          message: 'البيانات المعروضة محاكاة موسومة وليست قراءات جهاز حقيقي.'.tr,
-        ),
-        const SizedBox(height: 16),
-      ],
+      LiveDataBanner(state: state),
+      const SizedBox(height: 16),
       if (wide)
         IntrinsicHeight(
             child:
@@ -67,16 +62,24 @@ class DashboardScreen extends StatelessWidget {
         children: [
           MetricCard(
               title: 'القدرة الحالية'.tr,
-              value: '${fmt(t?.currentPowerW ?? 0, 0)} W',
+              value: state.isSimulation || (t?.currentPowerW ?? 0) > 0
+                  ? '${fmt(t?.currentPowerW ?? 0, 0)} W'
+                  : '—',
               icon: Icons.bolt_outlined,
-              caption: 'الآن'.tr),
+              caption: state.isSimulation || (t?.currentPowerW ?? 0) > 0
+                  ? 'الآن'.tr
+                  : 'غير مقاسة في النموذج'.tr),
           MetricCard(
               title: 'إنتاج اليوم'.tr,
-              value: '${fmt(t?.dailyEnergyKwh ?? 0)} kWh',
+              value: state.isSimulation || (t?.dailyEnergyKwh ?? 0) > 0
+                  ? '${fmt(t?.dailyEnergyKwh ?? 0)} kWh'
+                  : '—',
               icon: Icons.today_outlined),
           MetricCard(
               title: 'إنتاج الشهر'.tr,
-              value: '${fmt(t?.monthlyEnergyKwh ?? 0)} kWh',
+              value: state.isSimulation || (t?.monthlyEnergyKwh ?? 0) > 0
+                  ? '${fmt(t?.monthlyEnergyKwh ?? 0)} kWh'
+                  : '—',
               icon: Icons.calendar_month_outlined),
           MetricCard(
               title: 'قدرة المنظومة'.tr,
@@ -93,13 +96,17 @@ class DashboardScreen extends StatelessWidget {
         children: [
           MetricCard(
               title: 'سرعة الرياح'.tr,
-              value: '${fmt(t?.windSpeed ?? 0)} m/s',
+              value: state.isSimulation || (t?.windSpeed ?? 0) > 0
+                  ? '${fmt(t?.windSpeed ?? 0)} m/s'
+                  : '—',
               icon: Icons.air,
               color: AppColors.info,
               progress: ((t?.windSpeed ?? 0) / 15).clamp(0, 1)),
           MetricCard(
               title: 'حرارة صندوق التحكم'.tr,
-              value: '${fmt(t?.controllerTemperature ?? 0)}°C',
+              value: state.isSimulation || (t?.controllerTemperature ?? 0) > 0
+                  ? '${fmt(t?.controllerTemperature ?? 0)}°C'
+                  : '—',
               icon: Icons.thermostat_outlined,
               color: AppColors.danger),
           MetricCard(
@@ -121,10 +128,11 @@ class DashboardScreen extends StatelessWidget {
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.device, required this.t, required this.demo});
+  const _HeroCard(
+      {required this.device, required this.t, required this.online});
   final SolarDevice device;
   final Telemetry? t;
-  final bool demo;
+  final bool online;
   @override
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
@@ -178,7 +186,7 @@ class _HeroCard extends StatelessWidget {
                         ]),
                   ),
                   const SizedBox(width: 12),
-                  device.connected
+                  online
                       ? StatusPill.online(onDark: true)
                       : StatusPill.offline(onDark: true),
                 ]),
@@ -196,7 +204,8 @@ class _HeroCard extends StatelessWidget {
                       label: 'الدوران'.tr,
                       value: '${fmt(t?.rotationAngle ?? 0, 0)}°'),
                   _AngleChip(
-                      label: 'الميل'.tr, value: '${fmt(t?.tiltAngle ?? 0, 0)}°'),
+                      label: 'الميل'.tr,
+                      value: '${fmt(t?.tiltAngle ?? 0, 0)}°'),
                   _AngleChip(label: 'الوضع'.tr, value: device.mode.label),
                   _AngleChip(
                       label: 'آخر تحديث'.tr,
@@ -231,8 +240,9 @@ class _AngleChip extends StatelessWidget {
 }
 
 class _BatteryCard extends StatelessWidget {
-  const _BatteryCard({required this.t});
+  const _BatteryCard({required this.t, required this.simulation});
   final Telemetry? t;
+  final bool simulation;
   @override
   Widget build(BuildContext context) {
     final pct = (t?.batteryPercentage ?? 0).clamp(0, 100).toDouble();
@@ -251,13 +261,19 @@ class _BatteryCard extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('البطارية'.tr,
+                    Text(simulation ? 'البطارية'.tr : 'فولت اللوح المقاس'.tr,
                         style: Theme.of(context).textTheme.titleMedium),
-                    Text('نسبة الشحن الحالية'.tr,
+                    Text(
+                        simulation
+                            ? 'نسبة الشحن الحالية'.tr
+                            : 'قراءة حقيقية من ESP32'.tr,
                         style: Theme.of(context).textTheme.bodySmall),
                   ]),
             ),
-            Text('${fmt(pct, 0)}%',
+            Text(
+                simulation
+                    ? '${fmt(pct, 0)}%'
+                    : '${fmt(t?.batteryVoltage ?? 0, 2)} V',
                 style:
                     const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
           ]),
@@ -265,7 +281,7 @@ class _BatteryCard extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
             child: LinearProgressIndicator(
-              value: pct / 100,
+              value: simulation ? pct / 100 : 0,
               minHeight: 12,
               backgroundColor: context.borderColor,
               color: AppColors.success,
@@ -275,15 +291,18 @@ class _BatteryCard extends StatelessWidget {
           Row(children: [
             Expanded(
                 child: _MiniStat(
-                    label: 'الجهد'.tr, value: '${fmt(t?.batteryVoltage ?? 0)} V')),
+                    label: 'الجهد'.tr,
+                    value: '${fmt(t?.batteryVoltage ?? 0)} V')),
             Expanded(
                 child: _MiniStat(
                     label: 'الحالة'.tr,
-                    value: pct >= 80
-                        ? 'ممتازة'.tr
-                        : pct >= 40
-                            ? 'طبيعية'.tr
-                            : 'منخفضة'.tr)),
+                    value: !simulation
+                        ? 'نسبة الشحن غير مقاسة'.tr
+                        : pct >= 80
+                            ? 'ممتازة'.tr
+                            : pct >= 40
+                                ? 'طبيعية'.tr
+                                : 'منخفضة'.tr)),
           ]),
         ],
       ),

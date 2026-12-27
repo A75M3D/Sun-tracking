@@ -11,12 +11,15 @@ import 'l10n.dart';
 import '../services/services.dart';
 
 class AppState extends ChangeNotifier {
-  AppState() {
+  AppState({FirestoreService? firestoreService, bool? cloudOverride})
+      : firestore = firestoreService ?? FirestoreService(),
+        _cloudOverride = cloudOverride {
     _telemetryTimer =
         Timer.periodic(const Duration(seconds: 5), (_) => _tick());
   }
   final auth = AuthService();
-  final firestore = FirestoreService();
+  final FirestoreService firestore;
+  final bool? _cloudOverride;
   final adminService = AdminService();
 
   /// Owner admin identity mirrored from firestore.rules.
@@ -75,7 +78,100 @@ class AppState extends ChangeNotifier {
   SolarDevice? get selected =>
       devices.where((d) => d.deviceId == selectedDeviceId).firstOrNull ??
       devices.firstOrNull;
-  bool get cloudReady => FirebaseBootstrap.available;
+  bool get cloudReady => _cloudOverride ?? FirebaseBootstrap.available;
+
+  /// Simulation is active in Demo Mode or a demo session. Real Firestore
+  /// commands/telemetry are only used when this is false.
+  bool get isSimulation => demoMode || demoSession;
+
+  /// True only when [telemetry] is a real ESP32 reading from Firestore.
+  bool get hasLiveTelemetry =>
+      !isSimulation && telemetry != null && !telemetry!.simulated;
+
+  DateTime? get lastLiveUpdate =>
+      hasLiveTelemetry ? telemetry!.timestamp : null;
+
+  /// Last live-data stream error (permissions/connection), if any.
+  String? liveDataError;
+
+  /// Connection state for display. Outside simulation this requires a
+  /// fresh ESP32 heartbeat (it writes lastSeen every minute), so a stale
+  /// `online` flag in Firestore never shows as connected forever.
+  bool get selectedDeviceOnline {
+    final d = selected;
+    if (d == null) return false;
+    if (isSimulation) return d.connected;
+    if (!d.connected || d.lastSeen == null) return false;
+    final age = DateTime.now().difference(d.lastSeen!);
+    return age > const Duration(minutes: -2) &&
+        age < const Duration(minutes: 3);
+  }
+
+  StreamSubscription<Telemetry?>? _telemetrySub;
+  StreamSubscription<SolarDevice?>? _deviceSub;
+  final Map<String, StreamSubscription<DeviceCommand?>> _commandSubs = {};
+  String? _liveDeviceId;
+
+  /// Starts/stops the live Firestore streams for the selected device.
+  /// Live data flows only for a signed-in real session with Demo off.
+  void _syncLiveSubscriptions() {
+    final target = (!isSimulation && cloudReady && user != null)
+        ? selected?.deviceId
+        : null;
+    if (target == _liveDeviceId && (_telemetrySub != null || target == null)) {
+      return;
+    }
+    _telemetrySub?.cancel();
+    _deviceSub?.cancel();
+    _telemetrySub = null;
+    _deviceSub = null;
+    _liveDeviceId = target;
+    liveDataError = null;
+    if (target == null) {
+      if (!isSimulation) telemetry = null;
+      return;
+    }
+    // Never show stale/simulated values while waiting for the device.
+    telemetry = null;
+    _telemetrySub = firestore.latestLiveTelemetry(target).listen(
+      (t) {
+        if (_liveDeviceId != target || isSimulation) return;
+        telemetry = (t != null && !t.simulated) ? t : null;
+        liveDataError = null;
+        notifyListeners();
+      },
+      onError: (_) {
+        if (_liveDeviceId != target) return;
+        liveDataError =
+            'تعذر قراءة بيانات الجهاز الحية. تحقق من الاتصال وصلاحيات Firestore.'
+                .tr;
+        notifyListeners();
+      },
+    );
+    _deviceSub = firestore.deviceStream(target).listen(
+      (remote) {
+        if (_liveDeviceId != target || isSimulation || remote == null) {
+          return;
+        }
+        devices = devices
+            .map((d) => d.deviceId == target
+                ? d.copyWith(
+                    connected: remote.connected,
+                    mode: remote.mode,
+                    lastSeen: remote.lastSeen)
+                : d)
+            .toList();
+        notifyListeners();
+      },
+      onError: (_) {
+        if (_liveDeviceId != target) return;
+        liveDataError =
+            'تعذر قراءة حالة اتصال الجهاز. تحقق من الاتصال وصلاحيات Firestore.'
+                .tr;
+        notifyListeners();
+      },
+    );
+  }
 
   Future<void> load() async {
     try {
@@ -141,6 +237,7 @@ class AppState extends ChangeNotifier {
     }
     selectedDeviceId = devices.firstOrNull?.deviceId;
     if (demoMode) _seedAlerts();
+    _syncLiveSubscriptions();
     _tick();
   }
 
@@ -167,7 +264,7 @@ class AppState extends ChangeNotifier {
   void _tick() {
     final d = selected;
     if (d == null) return;
-    if (demoMode) {
+    if (isSimulation) {
       telemetry = telemetryService.simulate(d.deviceId, DateTime.now(),
           rotation: _rotation, tilt: _tilt);
       notifyListeners();
@@ -222,6 +319,7 @@ class AppState extends ChangeNotifier {
     } else {
       _seedAlerts();
     }
+    _syncLiveSubscriptions();
     _tick();
     await _persist();
     notifyListeners();
@@ -258,6 +356,7 @@ class AppState extends ChangeNotifier {
       }
       demoSession = false;
       pendingVerificationEmail = null;
+      _syncLiveSubscriptions();
       await _persist();
       notifyListeners();
       return null;
@@ -271,7 +370,8 @@ class AppState extends ChangeNotifier {
 
   Future<String?> resendVerification() async {
     if (!cloudReady) {
-      return 'إرسال رابط التأكيد يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد.'.tr;
+      return 'إرسال رابط التأكيد يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد.'
+          .tr;
     }
     try {
       await auth.resendVerification();
@@ -286,12 +386,14 @@ class AppState extends ChangeNotifier {
   Future<String?> checkVerification() async {
     final email = pendingVerificationEmail;
     if (!cloudReady || email == null) {
-      return 'تأكيد البريد يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد.'.tr;
+      return 'تأكيد البريد يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد.'
+          .tr;
     }
     try {
       final verifiedUser = await auth.completeVerification(email);
       if (verifiedUser == null) {
-        return 'لم يتم تأكيد البريد بعد. افتح الرابط في بريدك ثم حاول مجدداً.'.tr;
+        return 'لم يتم تأكيد البريد بعد. افتح الرابط في بريدك ثم حاول مجدداً.'
+            .tr;
       }
       if (!verifiedUser.isActive) {
         await auth.signOut();
@@ -300,6 +402,7 @@ class AppState extends ChangeNotifier {
       user = verifiedUser;
       demoSession = false;
       pendingVerificationEmail = null;
+      _syncLiveSubscriptions();
       await _persist();
       notifyListeners();
       return null;
@@ -338,6 +441,7 @@ class AppState extends ChangeNotifier {
       selectedDeviceId = 'demo-1';
     }
     _seedAlerts();
+    _syncLiveSubscriptions();
     _tick();
     await _persist();
     notifyListeners();
@@ -377,7 +481,8 @@ class AppState extends ChangeNotifier {
 
   Future<String?> resetPassword(String email) async {
     if (!cloudReady) {
-      return 'إرسال رابط الاستعادة يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد. تواصل مع إدارة Sun-Tracking-ST.'.tr;
+      return 'إرسال رابط الاستعادة يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد. تواصل مع إدارة Sun-Tracking-ST.'
+          .tr;
     }
     try {
       await auth.resetPassword(email);
@@ -392,6 +497,16 @@ class AppState extends ChangeNotifier {
   /// notified even if the Firebase call fails or hangs, so the UI always
   /// returns to the sign-in screen immediately.
   Future<void> signOut() async {
+    _telemetrySub?.cancel();
+    _deviceSub?.cancel();
+    _telemetrySub = null;
+    _deviceSub = null;
+    _liveDeviceId = null;
+    for (final sub in _commandSubs.values) {
+      sub.cancel();
+    }
+    _commandSubs.clear();
+    liveDataError = null;
     user = null;
     demoSession = false;
     pendingVerificationEmail = null;
@@ -421,8 +536,9 @@ class AppState extends ChangeNotifier {
   Future<void> addDevice(SolarDevice device) async {
     devices = [...devices, device];
     selectedDeviceId = device.deviceId;
-    if (cloudReady) await firestore.saveDevice(device);
+    if (cloudReady && !isSimulation) await firestore.saveDevice(device);
     await _persist();
+    _syncLiveSubscriptions();
     _tick();
     notifyListeners();
   }
@@ -430,80 +546,152 @@ class AppState extends ChangeNotifier {
   Future<void> updateDevice(SolarDevice device) async {
     devices =
         devices.map((d) => d.deviceId == device.deviceId ? device : d).toList();
-    if (cloudReady) await firestore.saveDevice(device);
+    if (cloudReady && !isSimulation) await firestore.saveDevice(device);
     await _persist();
+    _syncLiveSubscriptions();
     notifyListeners();
   }
 
   Future<void> deleteDevice(String id) async {
     devices = devices.where((d) => d.deviceId != id).toList();
     selectedDeviceId = devices.firstOrNull?.deviceId;
-    if (cloudReady) await firestore.deleteDevice(id);
+    if (cloudReady && !isSimulation) await firestore.deleteDevice(id);
     await _persist();
+    _syncLiveSubscriptions();
     notifyListeners();
   }
 
   void selectDevice(String id) {
     selectedDeviceId = id;
+    _syncLiveSubscriptions();
     _tick();
     notifyListeners();
   }
 
+  /// Runs a control command.
+  ///
+  /// Simulation (Demo): local only, labelled simulated, never Firestore.
+  /// Real mode: always writes a `pending` command to Firestore
+  /// `deviceCommands` — the ESP32 polls it over Wi-Fi and acknowledges
+  /// executed/failed/expired — regardless of any local IP / MQTT link,
+  /// so control works from anywhere. Returns simulated / pending /
+  /// duplicate / failed.
   Future<String> runCommand(CommandType type) async {
     final d = selected;
     if (d == null || user == null) return 'failed';
-    final status = await commands.execute(d, type, simulation: demoMode);
+
+    if (isSimulation) {
+      final status = await commands.execute(d, type, simulation: true);
+      if (status == 'duplicate') return status;
+      final cmd = DeviceCommand(
+          commandId: 'cmd-${DateTime.now().millisecondsSinceEpoch}',
+          deviceId: d.deviceId,
+          userId: user!.uid,
+          type: type,
+          status: status,
+          createdAt: DateTime.now(),
+          executedAt: DateTime.now(),
+          simulated: true);
+      commandLog.insert(0, cmd);
+      switch (type) {
+        case CommandType.moveRight:
+          _rotation = (_rotation + 10) % 360;
+        case CommandType.moveLeft:
+          _rotation = (_rotation - 10 + 360) % 360;
+        case CommandType.raise:
+          _tilt = (_tilt + 10).clamp(0, 120);
+        case CommandType.lower:
+          _tilt = (_tilt - 10).clamp(0, 120);
+        case CommandType.autoStart:
+          await _applyModeLocal(d, OperatingMode.automatic);
+        case CommandType.autoStop:
+          await _applyModeLocal(d, OperatingMode.stopped);
+        case CommandType.windProtection:
+          await _applyModeLocal(d, OperatingMode.windProtection);
+        case CommandType.cleaning:
+          await _applyModeLocal(d, OperatingMode.cleaning);
+        case CommandType.night:
+          await _applyModeLocal(d, OperatingMode.night);
+      }
+      _tick();
+      notifyListeners();
+      return status;
+    }
+
+    if (!cloudReady) return 'failed';
+    // Interlock: one pending motion command per device at a time.
+    if (commandLog.any((c) => c.deviceId == d.deviceId && c.isPending)) {
+      return 'duplicate';
+    }
+    final now = DateTime.now().toUtc();
     final cmd = DeviceCommand(
-        commandId: 'cmd-${DateTime.now().millisecondsSinceEpoch}',
+        commandId: 'cmd-${now.millisecondsSinceEpoch}',
         deviceId: d.deviceId,
         userId: user!.uid,
         type: type,
-        status: status,
-        createdAt: DateTime.now(),
-        executedAt: status == 'failed' ? null : DateTime.now(),
-        simulated: status == 'simulated');
+        status: 'pending',
+        createdAt: now,
+        simulated: false);
     commandLog.insert(0, cmd);
-    if (cloudReady && status != 'simulated') await firestore.saveCommand(cmd);
-    if (status != 'failed' &&
-        status != 'duplicate' &&
-        (status == 'sent' || demoMode)) {
-      switch (type) {
-        case CommandType.moveRight:
-          _rotation = (_rotation + 5) % 360;
-        case CommandType.moveLeft:
-          _rotation = (_rotation - 5 + 360) % 360;
-        case CommandType.raise:
-          _tilt = (_tilt + 3).clamp(0, 60);
-        case CommandType.lower:
-          _tilt = (_tilt - 3).clamp(0, 60);
-        case CommandType.autoStart:
-          await _applyMode(d, OperatingMode.automatic, status);
-        case CommandType.autoStop:
-          await _applyMode(d, OperatingMode.stopped, status);
-        case CommandType.windProtection:
-          await _applyMode(d, OperatingMode.windProtection, status);
-        case CommandType.cleaning:
-          await _applyMode(d, OperatingMode.cleaning, status);
-        case CommandType.night:
-          await _applyMode(d, OperatingMode.night, status);
-      }
-      _tick();
-    }
     notifyListeners();
-    return status;
+    try {
+      await firestore.saveCommand(cmd);
+    } catch (_) {
+      _replaceCommand(cmd.copyWith(status: 'failed'));
+      notifyListeners();
+      return 'failed';
+    }
+    _watchCommand(cmd);
+    notifyListeners();
+    return 'pending';
   }
 
-  Future<void> _applyMode(
-      SolarDevice d, OperatingMode mode, String status) async {
-    if (status == 'simulated') {
-      // Simulation changes local demo state only — never Firestore.
-      devices = devices
-          .map((x) => x.deviceId == d.deviceId ? x.copyWith(mode: mode) : x)
-          .toList();
-      await _persist();
-    } else {
-      await updateDevice(d.copyWith(mode: mode));
-    }
+  void _replaceCommand(DeviceCommand updated) {
+    final i = commandLog.indexWhere((c) => c.commandId == updated.commandId);
+    if (i >= 0) commandLog[i] = updated;
+  }
+
+  /// Follows the ESP32 acknowledgement for [cmd] and reflects it in the
+  /// command log; operating mode changes only after `executed`.
+  void _watchCommand(DeviceCommand cmd) {
+    _commandSubs[cmd.commandId]?.cancel();
+    _commandSubs[cmd.commandId] = firestore.commandStream(cmd.commandId).listen(
+      (remote) {
+        if (remote == null) return;
+        _replaceCommand(remote);
+        if (remote.status == 'executed') {
+          final mode = switch (remote.type) {
+            CommandType.autoStart => OperatingMode.automatic,
+            CommandType.autoStop => OperatingMode.stopped,
+            CommandType.windProtection => OperatingMode.windProtection,
+            CommandType.cleaning => OperatingMode.cleaning,
+            CommandType.night => OperatingMode.night,
+            _ => null,
+          };
+          final d = selected;
+          if (mode != null && d != null && d.deviceId == remote.deviceId) {
+            _applyModeLocal(d, mode);
+          }
+        }
+        if (!remote.isPending) {
+          _commandSubs.remove(cmd.commandId)?.cancel();
+        }
+        notifyListeners();
+      },
+      onError: (_) {
+        // The pending document is already written; a stream error only
+        // delays the acknowledgement display, never the command itself.
+      },
+    );
+  }
+
+  /// Local display state only — never writes the device document, so it
+  /// cannot overwrite the ESP32 heartbeat (connectionStatus/lastSeen).
+  Future<void> _applyModeLocal(SolarDevice d, OperatingMode mode) async {
+    devices = devices
+        .map((x) => x.deviceId == d.deviceId ? x.copyWith(mode: mode) : x)
+        .toList();
+    await _persist();
   }
 
   // ---- Admin panel -------------------------------------------------------
@@ -516,7 +704,6 @@ class AppState extends ChangeNotifier {
   List<SolarAlert> adminAlerts = [];
   List<ActivityEntry> adminActivity = [];
   Map<String, dynamic> adminSettings = {};
-
 
   Future<void> loadAdmin({bool force = false}) async {
     if (!isAdmin || adminLoading || (adminLoaded && !force)) return;
@@ -533,7 +720,8 @@ class AppState extends ChangeNotifier {
       adminSettings = await adminService.systemSettings();
       adminLoaded = true;
     } catch (e) {
-      adminError = 'تعذر تحميل بيانات المنصة. تحقق من الاتصال وصلاحيات الأدمن.'.tr;
+      adminError =
+          'تعذر تحميل بيانات المنصة. تحقق من الاتصال وصلاحيات الأدمن.'.tr;
     }
     adminLoading = false;
     notifyListeners();
@@ -554,8 +742,10 @@ class AppState extends ChangeNotifier {
       });
       adminUsers =
           adminUsers.map((u) => u.uid == target.uid ? updated : u).toList();
-      await _logAdmin(role != null ? 'تغيير دور مستخدم'.tr : 'تفعيل/تعطيل مستخدم'.tr,
-          '${target.email}: دور=${updated.role.label}، نشط=${updated.isActive}'.tr);
+      await _logAdmin(
+          role != null ? 'تغيير دور مستخدم'.tr : 'تفعيل/تعطيل مستخدم'.tr,
+          '${target.email}: دور=${updated.role.label}، نشط=${updated.isActive}'
+              .tr);
       notifyListeners();
       return null;
     } catch (e) {
@@ -596,6 +786,12 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _telemetryTimer?.cancel();
+    _telemetrySub?.cancel();
+    _deviceSub?.cancel();
+    for (final sub in _commandSubs.values) {
+      sub.cancel();
+    }
+    _commandSubs.clear();
     super.dispose();
   }
 }

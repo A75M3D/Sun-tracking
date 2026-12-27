@@ -1,4 +1,5 @@
 import '../../core/l10n.dart';
+
 enum UserRole { customer, technician, admin }
 
 extension UserRoleX on UserRole {
@@ -154,9 +155,7 @@ class SolarDevice {
         mode: OperatingMode.values.firstWhere(
             (m) => m.name == j['operatingMode'],
             orElse: () => OperatingMode.automatic),
-        lastSeen: j['lastSeen'] is String
-            ? DateTime.tryParse(j['lastSeen'] as String)
-            : null,
+        lastSeen: _parseDate(j['lastSeen']),
       );
 }
 
@@ -212,7 +211,7 @@ class Telemetry {
           simulated: simulated);
   Map<String, dynamic> toJson() => {
         'deviceId': deviceId,
-        'timestamp': timestamp.toIso8601String(),
+        'timestamp': timestamp.toUtc().toIso8601String(),
         'rotationAngle': rotationAngle,
         'tiltAngle': tiltAngle,
         'solarAngle': solarAzimuth,
@@ -223,8 +222,30 @@ class Telemetry {
         'batteryVoltage': batteryVoltage,
         'batteryPercentage': batteryPercentage,
         'windSpeed': windSpeed,
-        'controllerTemperature': controllerTemperature
+        'controllerTemperature': controllerTemperature,
+        'simulated': simulated,
       };
+
+  /// Parses the exact document written by the ESP32 firmware
+  /// (`deviceTelemetry`): ISO-8601 UTC string timestamp, numeric fields
+  /// (int or double), and `simulated: false` for real readings.
+  factory Telemetry.fromJson(Map<String, dynamic> j) => Telemetry(
+        deviceId: j['deviceId'] as String? ?? '',
+        timestamp: _parseDate(j['timestamp']) ?? DateTime.now(),
+        rotationAngle: (j['rotationAngle'] as num?)?.toDouble() ?? 0,
+        tiltAngle: (j['tiltAngle'] as num?)?.toDouble() ?? 0,
+        solarAzimuth: (j['solarAngle'] as num?)?.toDouble() ?? 0,
+        solarElevation: (j['solarElevation'] as num?)?.toDouble() ?? 0,
+        currentPowerW: (j['currentPower'] as num?)?.toDouble() ?? 0,
+        dailyEnergyKwh: (j['dailyEnergy'] as num?)?.toDouble() ?? 0,
+        monthlyEnergyKwh: (j['monthlyEnergy'] as num?)?.toDouble() ?? 0,
+        batteryVoltage: (j['batteryVoltage'] as num?)?.toDouble() ?? 0,
+        batteryPercentage: (j['batteryPercentage'] as num?)?.toDouble() ?? 0,
+        windSpeed: (j['windSpeed'] as num?)?.toDouble() ?? 0,
+        controllerTemperature:
+            (j['controllerTemperature'] as num?)?.toDouble() ?? 0,
+        simulated: j['simulated'] as bool? ?? false,
+      );
 }
 
 enum CommandType {
@@ -266,21 +287,60 @@ class DeviceCommand {
       required this.status,
       required this.createdAt,
       this.executedAt,
-      this.simulated = false});
+      this.simulated = false,
+      this.resultAzimuth,
+      this.resultTilt,
+      this.ackNote});
   final String commandId, deviceId, userId, status;
   final CommandType type;
   final DateTime createdAt;
   final DateTime? executedAt;
   final bool simulated;
+
+  /// Acknowledgement written back by the ESP32 firmware after execution.
+  final int? resultAzimuth;
+  final int? resultTilt;
+  final String? ackNote;
+
+  bool get isPending => status == 'pending';
+
+  DeviceCommand copyWith(
+          {String? status,
+          DateTime? executedAt,
+          int? resultAzimuth,
+          int? resultTilt,
+          String? ackNote}) =>
+      DeviceCommand(
+        commandId: commandId,
+        deviceId: deviceId,
+        userId: userId,
+        type: type,
+        status: status ?? this.status,
+        createdAt: createdAt,
+        executedAt: executedAt ?? this.executedAt,
+        simulated: simulated,
+        resultAzimuth: resultAzimuth ?? this.resultAzimuth,
+        resultTilt: resultTilt ?? this.resultTilt,
+        ackNote: ackNote ?? this.ackNote,
+      );
+
+  /// The pending-command document the ESP32 polls from `deviceCommands`:
+  /// it matches on `deviceId`, executes `commandType`, requires
+  /// `status == 'pending'`, and parses `createdAt` as ISO-8601 UTC
+  /// (commands older than its safety window are marked `expired`).
   Map<String, dynamic> toJson() => {
         'commandId': commandId,
         'deviceId': deviceId,
         'userId': userId,
         'commandType': type.name,
         'status': status,
-        'createdAt': createdAt.toIso8601String(),
-        'executedAt': executedAt?.toIso8601String(),
-        'simulated': simulated
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        if (executedAt != null)
+          'executedAt': executedAt!.toUtc().toIso8601String(),
+        'simulated': simulated,
+        if (resultAzimuth != null) 'resultAzimuth': resultAzimuth,
+        if (resultTilt != null) 'resultTilt': resultTilt,
+        if (ackNote != null) 'ackNote': ackNote,
       };
   factory DeviceCommand.fromJson(Map<String, dynamic> j) => DeviceCommand(
         commandId: j['commandId'] as String? ?? '',
@@ -292,6 +352,9 @@ class DeviceCommand {
         createdAt: _parseDate(j['createdAt']) ?? DateTime.now(),
         executedAt: _parseDate(j['executedAt']),
         simulated: j['simulated'] as bool? ?? false,
+        resultAzimuth: (j['resultAzimuth'] as num?)?.toInt(),
+        resultTilt: (j['resultTilt'] as num?)?.toInt(),
+        ackNote: j['ackNote'] as String?,
       );
 }
 

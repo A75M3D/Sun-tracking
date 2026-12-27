@@ -88,7 +88,11 @@ class BrandWordmark extends StatelessWidget {
                       fontSize: compact ? 15.5 : 21,
                       fontWeight: FontWeight.w800,
                       height: 1.2)),
-              Text(compact ? 'Sun-Tracking-ST'.tr : 'نظام ذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'.tr,
+              Text(
+                  compact
+                      ? 'Sun-Tracking-ST'.tr
+                      : 'نظام ذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'
+                          .tr,
                   maxLines: compact ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -397,6 +401,57 @@ class InfoBanner extends StatelessWidget {
       );
 }
 
+/// Distinguishes simulated data from live ESP32 telemetry, with the
+/// last-update time and connection state. Never disguises one as other.
+class LiveDataBanner extends StatelessWidget {
+  const LiveDataBanner({super.key, required this.state});
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.isSimulation) {
+      return InfoBanner(
+        title: 'وضع المحاكاة (Demo)'.tr,
+        message:
+            'البيانات المعروضة محاكاة موسومة وليست قراءات جهاز حقيقي، والأوامر لا تصل إلى أي جهاز.'
+                .tr,
+      );
+    }
+    final error = state.liveDataError;
+    if (error != null) {
+      return InfoBanner(
+        title: 'تعذر قراءة البيانات الحية'.tr,
+        message: error,
+        icon: Icons.cloud_off_outlined,
+        color: AppColors.danger,
+      );
+    }
+    final last = state.lastLiveUpdate;
+    if (!state.hasLiveTelemetry || last == null) {
+      return InfoBanner(
+        title: 'بانتظار بيانات الجهاز الحية'.tr,
+        message: state.selectedDeviceOnline
+            ? 'الجهاز متصل؛ ستظهر أول قراءة حقيقية من ESP32 خلال دقيقة.'.tr
+            : 'لا قراءات حقيقية بعد. شغّل ESP32 ووصّله بالواي فاي، وستظهر قراءاته هنا من السحابة.'
+                .tr,
+        icon: Icons.sensors_outlined,
+        color: AppColors.info,
+      );
+    }
+    final local = last.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final stamp =
+        '${local.year}-${two(local.month)}-${two(local.day)} ${two(local.hour)}:${two(local.minute)}:${two(local.second)}';
+    return InfoBanner(
+      title: 'بيانات حية من الجهاز'.tr,
+      message:
+          '${'آخر تحديث'.tr}: $stamp • ${state.selectedDeviceOnline ? 'الجهاز متصل'.tr : 'الجهاز غير متصل حاليًا — هذه آخر قراءة وصلت'.tr}',
+      icon: Icons.sensors,
+      color: AppColors.success,
+    );
+  }
+}
+
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -451,7 +506,8 @@ class EmptyState extends StatelessWidget {
 }
 
 class LoadingState extends StatelessWidget {
-  LoadingState({super.key, String? message}) : message = message ?? 'جارٍ التحميل…'.tr;
+  LoadingState({super.key, String? message})
+      : message = message ?? 'جارٍ التحميل…'.tr;
   final String message;
   @override
   Widget build(BuildContext context) => Center(
@@ -737,7 +793,6 @@ class _PanelPainter extends CustomPainter {
       old.elevation != elevation ||
       old.onDark != onDark;
 }
-
 
 /// Clear language (عربي/English) + dark-mode toggles, persisted in AppState.
 class LanguageThemeToggle extends StatelessWidget {

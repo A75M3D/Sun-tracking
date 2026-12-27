@@ -23,18 +23,13 @@ class LiveMonitoringScreen extends StatelessWidget {
         title: device?.deviceName.tr ?? 'لا جهاز'.tr,
         subtitle: t == null
             ? 'بانتظار القراءات…'.tr
-            : 'آخر تحديث ${DateFormat('.trHH:mm:ss').format(t.timestamp)}',
-        trailing: (device?.connected ?? false)
+            : '${'آخر تحديث'.tr} ${DateFormat('HH:mm:ss').format(t.timestamp.toLocal())}',
+        trailing: state.selectedDeviceOnline
             ? StatusPill.online()
             : StatusPill.offline(),
       ),
-      if (state.demoMode) ...[
-        InfoBanner(
-          title: 'مراقبة محاكاة (Demo)'.tr,
-          message: 'ليست بيانات جهاز حقيقي.'.tr,
-        ),
-        const SizedBox(height: 16),
-      ],
+      LiveDataBanner(state: state),
+      const SizedBox(height: 16),
       AppCard(
         padding: const EdgeInsets.all(20),
         child: SolarPanelVisual(
@@ -58,19 +53,28 @@ class LiveMonitoringScreen extends StatelessWidget {
               title: 'زاوية الميل'.tr,
               value: '${fmt(t?.tiltAngle ?? 0, 0)}°',
               icon: Icons.screen_rotation_alt_outlined,
-              caption: 'من 60°'.tr,
-              progress: ((t?.tiltAngle ?? 0) / 60).clamp(0, 1)),
+              caption: 'مدى النموذج 35–120°'.tr,
+              progress: ((t?.tiltAngle ?? 0) / 120).clamp(0, 1)),
           MetricCard(
               title: 'القدرة الحالية'.tr,
-              value: '${fmt(t?.currentPowerW ?? 0, 0)} W',
+              value: state.isSimulation || (t?.currentPowerW ?? 0) > 0
+                  ? '${fmt(t?.currentPowerW ?? 0, 0)} W'
+                  : '—',
               icon: Icons.bolt_outlined),
           MetricCard(
-              title: 'البطارية'.tr,
-              value: '${fmt(t?.batteryPercentage ?? 0, 0)}%',
+              title:
+                  state.isSimulation ? 'البطارية'.tr : 'فولت اللوح المقاس'.tr,
+              value: state.isSimulation
+                  ? '${fmt(t?.batteryPercentage ?? 0, 0)}%'
+                  : '${fmt(t?.batteryVoltage ?? 0, 2)} V',
               icon: Icons.battery_charging_full_outlined,
               color: AppColors.success,
-              caption: '${fmt(t?.batteryVoltage ?? 0)} V',
-              progress: ((t?.batteryPercentage ?? 0) / 100).clamp(0, 1)),
+              caption: state.isSimulation
+                  ? '${fmt(t?.batteryVoltage ?? 0)} V'
+                  : 'قراءة حقيقية من ESP32'.tr,
+              progress: state.isSimulation
+                  ? ((t?.batteryPercentage ?? 0) / 100).clamp(0, 1)
+                  : 0),
         ],
       ),
       SectionTitle('البيئة'.tr),
@@ -90,13 +94,17 @@ class LiveMonitoringScreen extends StatelessWidget {
               progress: ((t?.solarElevation ?? 0) / 90).clamp(0, 1)),
           MetricCard(
               title: 'سرعة الرياح'.tr,
-              value: '${fmt(t?.windSpeed ?? 0)} m/s',
+              value: state.isSimulation || (t?.windSpeed ?? 0) > 0
+                  ? '${fmt(t?.windSpeed ?? 0)} m/s'
+                  : '—',
               icon: Icons.air,
               color: AppColors.info,
               progress: ((t?.windSpeed ?? 0) / 15).clamp(0, 1)),
           MetricCard(
               title: 'حرارة صندوق التحكم'.tr,
-              value: '${fmt(t?.controllerTemperature ?? 0)}°C',
+              value: state.isSimulation || (t?.controllerTemperature ?? 0) > 0
+                  ? '${fmt(t?.controllerTemperature ?? 0)}°C'
+                  : '—',
               icon: Icons.thermostat_outlined,
               color: AppColors.danger),
         ],
@@ -129,8 +137,8 @@ class _ControlScreenState extends State<ControlScreen> {
     setState(() => _running = null);
     final message = switch (status) {
       'simulated' => 'تم تنفيذ «${type.label}» في وضع المحاكاة'.tr,
-      'sent' => 'تم إرسال «${type.label}» إلى الجهاز'.tr,
-      'duplicate' => 'الأمر قيد التنفيذ بالفعل'.tr,
+      'pending' => 'أُرسل «${type.label}» إلى السحابة بانتظار تنفيذ الجهاز'.tr,
+      'duplicate' => 'يوجد أمر بانتظار تنفيذ الجهاز بالفعل'.tr,
       _ => 'فشل إرسال الأمر — تحقق من الاتصال'.tr,
     };
     showAppSnack(context, message, error: status == 'failed');
@@ -189,19 +197,13 @@ class _ControlScreenState extends State<ControlScreen> {
         eyebrow: 'التحكم'.tr,
         title: device?.deviceName.tr ?? 'لا جهاز'.tr,
         subtitle:
-            'الوضع الحالي: ${mode?.label ?? '.tr—'}${state.demoMode ? ' • أوامر محاكاة منفصلة عن الجهاز الحقيقي'.tr : ''}',
-        trailing: (device?.connected ?? false)
+            'الوضع الحالي: ${mode?.label ?? '.tr—'}${state.isSimulation ? ' • أوامر محاكاة منفصلة عن الجهاز الحقيقي'.tr : ' • الأوامر تُرسل عبر السحابة للجهاز'.tr}',
+        trailing: state.selectedDeviceOnline
             ? StatusPill.online()
             : StatusPill.offline(),
       ),
-      if (state.demoMode) ...[
-        InfoBanner(
-          title: 'وضع المحاكاة'.tr,
-          message:
-              'الأوامر هنا لا تصل إلى أي جهاز حقيقي، وتُسجل بوسم «محاكاة».'.tr,
-        ),
-        const SizedBox(height: 16),
-      ],
+      LiveDataBanner(state: state),
+      const SizedBox(height: 16),
       SectionTitle('التتبع التلقائي'.tr),
       AdaptiveGrid(
         phoneColumns: 2,
@@ -212,8 +214,8 @@ class _ControlScreenState extends State<ControlScreen> {
           _commandCard(CommandType.autoStart, Icons.play_circle_outline,
               'تتبع الشمس تلقائياً'.tr,
               active: mode == OperatingMode.automatic),
-          _commandCard(
-              CommandType.autoStop, Icons.stop_circle_outlined, 'إيقاف الحركة'.tr,
+          _commandCard(CommandType.autoStop, Icons.stop_circle_outlined,
+              'إيقاف الحركة'.tr,
               active: mode == OperatingMode.stopped),
         ],
       ),
@@ -224,14 +226,14 @@ class _ControlScreenState extends State<ControlScreen> {
         minTileWidth: 200,
         tileHeight: 154,
         children: [
+          _commandCard(CommandType.moveRight, Icons.rotate_right_outlined,
+              '+10° دوران'.tr),
+          _commandCard(CommandType.moveLeft, Icons.rotate_left_outlined,
+              '−10° دوران'.tr),
           _commandCard(
-              CommandType.moveRight, Icons.rotate_right_outlined, '+5° دوران'.tr),
+              CommandType.raise, Icons.arrow_upward_outlined, '+10° ميل'.tr),
           _commandCard(
-              CommandType.moveLeft, Icons.rotate_left_outlined, '−5° دوران'.tr),
-          _commandCard(
-              CommandType.raise, Icons.arrow_upward_outlined, '+3° ميل'.tr),
-          _commandCard(
-              CommandType.lower, Icons.arrow_downward_outlined, '−3° ميل'.tr),
+              CommandType.lower, Icons.arrow_downward_outlined, '−10° ميل'.tr),
         ],
       ),
       SectionTitle('أوضاع التشغيل'.tr),
@@ -277,7 +279,8 @@ class _ControlScreenState extends State<ControlScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-              'ملاحظة أمان: حدود الحركة وحماية المحركات يجب أن تكون مستقلة داخل Firmware الجهاز.'.tr,
+              'ملاحظة أمان: حدود الحركة وحماية المحركات يجب أن تكون مستقلة داخل Firmware الجهاز.'
+                  .tr,
               style: Theme.of(context).textTheme.bodySmall),
         ),
       ]),
@@ -291,15 +294,32 @@ class _CommandRow extends StatelessWidget {
   final DeviceCommand command;
   @override
   Widget build(BuildContext context) {
-    final failed = command.status == 'failed';
+    final (label, color, icon) = switch (command.status) {
+      'pending' => (
+          'بانتظار الجهاز'.tr,
+          AppColors.info,
+          Icons.hourglass_top_outlined
+        ),
+      'executed' => ('نُفّذ'.tr, AppColors.success, Icons.check_circle_outline),
+      'expired' => (
+          'انتهت صلاحيته'.tr,
+          AppColors.danger,
+          Icons.timer_off_outlined
+        ),
+      'simulated' => (
+          'محاكاة'.tr,
+          AppColors.primaryDark,
+          Icons.science_outlined
+        ),
+      _ => ('فشل'.tr, AppColors.danger, Icons.error_outline),
+    };
+    final ack = command.resultAzimuth != null && command.resultTilt != null
+        ? ' • ${'الدوران'.tr} ${command.resultAzimuth}° • ${'الميل'.tr} ${command.resultTilt}°'
+        : '';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(children: [
-        IconBadge(
-          icon: failed ? Icons.error_outline : Icons.check_circle_outline,
-          color: failed ? AppColors.danger : AppColors.success,
-          size: 40,
-        ),
+        IconBadge(icon: icon, color: color, size: 40),
         const SizedBox(width: 12),
         Expanded(
           child:
@@ -307,14 +327,11 @@ class _CommandRow extends StatelessWidget {
             Text(command.type.label,
                 style: Theme.of(context).textTheme.titleSmall),
             Text(
-                '${DateFormat('HH:mm:ss').format(command.createdAt)} • ${command.status}${command.simulated ? ' • محاكاة'.tr : ''}',
+                '${DateFormat('HH:mm:ss').format(command.createdAt.toLocal())} • $label$ack',
                 style: Theme.of(context).textTheme.bodySmall),
           ]),
         ),
-        StatusPill(
-          label: failed ? 'فشل'.tr : (command.simulated ? 'محاكاة'.tr : 'تم'.tr),
-          color: failed ? AppColors.danger : AppColors.success,
-        ),
+        StatusPill(label: label, color: color),
       ]),
     );
   }

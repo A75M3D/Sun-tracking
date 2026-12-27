@@ -256,6 +256,41 @@ class FirestoreService {
       .add({...t.toJson(), 'timestamp': FieldValue.serverTimestamp()});
   Future<void> saveCommand(DeviceCommand c) =>
       _db.collection('deviceCommands').doc(c.commandId).set(c.toJson());
+
+  /// Latest real (non-simulated) telemetry written by the ESP32 for
+  /// [deviceId], live. Simulated documents are never surfaced as live
+  /// data. Uses the composite index deviceId + timestamp (desc).
+  Stream<Telemetry?> latestLiveTelemetry(String deviceId) => _db
+          .collection('deviceTelemetry')
+          .where('deviceId', isEqualTo: deviceId)
+          .orderBy('timestamp', descending: true)
+          .limit(5)
+          .snapshots()
+          .map((s) {
+        for (final doc in s.docs) {
+          final t = Telemetry.fromJson(doc.data());
+          if (!t.simulated && t.deviceId == deviceId) return t;
+        }
+        return null;
+      });
+
+  /// Live device document: the ESP32 heartbeat updates
+  /// connectionStatus / lastSeen / operatingMode here every minute.
+  Stream<SolarDevice?> deviceStream(String deviceId) =>
+      _db.collection('devices').doc(deviceId).snapshots().map((doc) {
+        final data = doc.data();
+        if (data == null) return null;
+        return SolarDevice.fromJson({...data, 'deviceId': deviceId});
+      });
+
+  /// Live command document so the UI follows pending -> executed /
+  /// failed / expired as the ESP32 acknowledges it.
+  Stream<DeviceCommand?> commandStream(String commandId) =>
+      _db.collection('deviceCommands').doc(commandId).snapshots().map((doc) {
+        final data = doc.data();
+        if (data == null) return null;
+        return DeviceCommand.fromJson({...data, 'commandId': commandId});
+      });
   Future<void> saveAlert(SolarAlert a) =>
       _db.collection('alerts').doc(a.alertId).set({
         'alertId': a.alertId,
@@ -466,23 +501,19 @@ class CommandService {
   final DeviceConnectionService connection;
   final Set<String> _inFlight = {};
 
-  /// Returns status: simulated / sent / failed / duplicate.
-  /// Without a real documented link, commands stay in Simulation Mode.
+  /// Simulation path only. Real commands are written by AppState as
+  /// `pending` documents in Firestore `deviceCommands` (the ESP32 polls
+  /// them over Wi-Fi), so no local IP / MQTT link is required and the
+  /// device is never commanded twice through two routes.
   Future<String> execute(SolarDevice device, CommandType type,
       {required bool simulation}) async {
+    if (!simulation) return 'failed';
     final key = device.deviceId; // one motion command at a time (interlock)
     if (_inFlight.contains(key)) return 'duplicate';
     _inFlight.add(key);
     try {
-      if (simulation || !connection.hasRealLink) {
-        await Future<void>.delayed(const Duration(milliseconds: 600));
-        return 'simulated';
-      }
-      if (connection.mqtt.connected) {
-        connection.mqtt.publishCommand(device.deviceId, type);
-        return 'sent';
-      }
-      return await connection.local.sendCommand(type) ? 'sent' : 'failed';
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      return 'simulated';
     } finally {
       _inFlight.remove(key);
     }
