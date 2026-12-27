@@ -95,9 +95,11 @@
     #loading .bar{width:180px;height:5px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
     #loading .bar i{display:block;height:100%;width:40%;border-radius:99px;background:#F59E0B;animation:slide 1.1s ease-in-out infinite alternate}
     @keyframes slide{from{transform:translateX(120px)}to{transform:translateX(-60px)}}
-    #force-update{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9999;display:flex;align-items:center;gap:7px;padding:11px 16px;border:0;border-radius:999px;background:#F59E0B;color:#10243A;font-family:'Cairo',sans-serif;font-size:15px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
-    #force-update:active{transform:scale(.97)}
-    #force-update[disabled]{opacity:.75;cursor:wait}
+    #update-gate{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:24px;background:#0B1A2C}
+    #update-gate.show{display:flex}
+    #update-gate button{padding:16px 44px;border:0;border-radius:999px;background:#F59E0B;color:#10243A;font-family:'Cairo',sans-serif;font-size:20px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.4);cursor:pointer}
+    #update-gate button:active{transform:scale(.97)}
+    #update-gate button[disabled]{opacity:.75;cursor:wait}
   </style>
 </head>
 <body>
@@ -106,36 +108,111 @@
     <h1>Sun-Tracker-ST</h1>
     <div class="bar"><i></i></div>
   </div>
-  <button id="force-update" type="button" aria-label="تحديث إجباري: حذف الكاش وإظهار آخر نسخة">↻ تحديث إجباري</button>
+  <div id="update-gate" role="alertdialog" aria-modal="true" aria-label="تحديث">
+    <button id="update-now" type="button">تحديث</button>
+  </div>
   <script>
-    // Force update: clear Cache Storage + unregister/update the service
-    // worker, then reload with a fresh version parameter so the browser
-    // fetches the latest build. Login data and user settings
-    // (localStorage / IndexedDB) are deliberately left untouched.
-    document.getElementById('force-update').addEventListener('click', async function () {
-      var btn = this;
-      btn.disabled = true;
-      btn.textContent = '… جارٍ التحديث';
-      try {
-        if ('caches' in window) {
-          var keys = await caches.keys();
-          await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+    // Update gate: nothing of the site is shown when a real new version is
+    // ready — only this blocking layer with its update button. It appears
+    // only when the service-worker version changed or a new worker is
+    // waiting/installing over an existing controller (never on first
+    // install, never when no update exists). Pressing it activates the new
+    // worker, deletes the old caches, hides the gate and reloads into the
+    // latest build. Login data and settings are left untouched.
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var gate = document.getElementById('update-gate');
+      var btn = document.getElementById('update-now');
+      var KEY = 'sun-tracker-sw-version';
+      var hadController = !!navigator.serviceWorker.controller;
+      var pendingVersion = null;
+      var applying = false;
+
+      function show(version) {
+        if (version) pendingVersion = version;
+        gate.classList.add('show');
+        btn.focus();
+      }
+      function stored() {
+        try { return localStorage.getItem(KEY); } catch (e) { return null; }
+      }
+      function store(v) {
+        try { if (v) localStorage.setItem(KEY, v); } catch (e) {}
+      }
+
+      // Version-number check: the bootstrap carries serviceWorkerVersion;
+      // fetch it fresh (no-store) and compare with the version this client
+      // last ran. A change over an existing controller = real update.
+      fetch('flutter_bootstrap.js', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (text) {
+          var m = text.match(/serviceWorkerVersion:\s*"([^"]+)"/);
+          if (!m) return;
+          var current = m[1];
+          var previous = stored();
+          if (!previous) { store(current); return; }
+          if (previous !== current && hadController) show(current);
+          else if (previous !== current) store(current);
+        })
+        .catch(function () {});
+
+      // Service-worker lifecycle check: waiting/installing worker or an
+      // updatefound over an existing controller = real update ready.
+      navigator.serviceWorker.getRegistration().then(function (reg) {
+        if (!reg) return;
+        function watch(worker) {
+          if (!worker) return;
+          worker.addEventListener('statechange', function () {
+            if (worker.state === 'installed' && hadController) show(null);
+          });
         }
-      } catch (e) {}
-      try {
-        if ('serviceWorker' in navigator) {
-          var regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map(function (r) {
-            return r.update().catch(function () {}).then(function () {
-              return r.unregister();
-            });
-          }));
+        if (reg.waiting && hadController) show(null);
+        watch(reg.installing);
+        reg.addEventListener('updatefound', function () { watch(reg.installing); });
+        reg.update().catch(function () {});
+      }).catch(function () {});
+
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (hadController && !applying && gate.classList.contains('show')) {
+          // New worker already took over; keep the gate until the user
+          // presses update, which clears old caches and reloads.
         }
-      } catch (e) {}
-      var url = new URL(window.location.href);
-      url.searchParams.set('v', Date.now().toString());
-      window.location.replace(url.toString());
-    });
+      });
+
+      btn.addEventListener('click', async function () {
+        if (applying) return;
+        applying = true;
+        btn.disabled = true;
+        btn.textContent = '… جارٍ التحديث';
+        try {
+          var reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            await reg.update().catch(function () {});
+            var worker = reg.waiting || reg.installing;
+            if (worker) {
+              var changed = new Promise(function (resolve) {
+                navigator.serviceWorker.addEventListener(
+                  'controllerchange', resolve, { once: true });
+                setTimeout(resolve, 3000);
+              });
+              worker.postMessage('skipWaiting');
+              await changed;
+            }
+          }
+        } catch (e) {}
+        try {
+          if (typeof caches !== 'undefined') {
+            var keys = await caches.keys();
+            await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+          }
+        } catch (e) {}
+        if (pendingVersion) store(pendingVersion);
+        gate.classList.remove('show');
+        var url = new URL(window.location.href);
+        url.searchParams.set('v', Date.now().toString());
+        window.location.replace(url.toString());
+      });
+    })();
   </script>
   <script>
     window.addEventListener('flutter-first-frame', function () {
