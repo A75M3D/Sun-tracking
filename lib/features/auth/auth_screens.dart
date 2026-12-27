@@ -142,7 +142,7 @@ class _SplashScreenState extends State<SplashScreen>
                             children: [
                               const BrandLogo(size: 104, onDark: true),
                               const SizedBox(height: 24),
-                              Text('Sun-Tracker-ST',
+                              Text('Sun-Tracking-ST',
                                   textAlign: TextAlign.center,
                                   maxLines: 1,
                                   softWrap: false,
@@ -443,7 +443,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             ),
                             const SizedBox(height: 14),
                             const Text(
-                                'ATTILA – Engineering Industries & Smart Technologies',
+                                'Sun-Tracking-ST',
                                 style: TextStyle(
                                     color: Colors.white60, fontSize: 11)),
                           ],
@@ -490,13 +490,13 @@ class _AuthShell extends StatelessWidget {
               if (!wide) ...[
                 const Center(child: BrandLogo(size: 76)),
                 const SizedBox(height: 16),
-                const Text('ATTILA-Sun Tracking System',
+                const Text('Sun-Tracking-ST',
                     textAlign: TextAlign.center,
                     style:
                         TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
                 Text(
-                    'نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'
+                    'نظام ذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'
                         .tr,
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -625,7 +625,7 @@ class _BrandPanel extends StatelessWidget {
                   ),
                 const Spacer(),
                 const Text(
-                    'ATTILA – Engineering Industries & Smart Technologies',
+                    'Sun-Tracking-ST',
                     style: TextStyle(color: Colors.white54, fontSize: 11.5)),
               ],
             ),

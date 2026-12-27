@@ -257,8 +257,8 @@ const Map<String, String> _arToEn = {
       'Wind-protection, cleaning, and night modes, with a command log and instant alerts.',
   'إدارة المستخدمين': 'User management',
   'إرسال رابط الاستعادة': 'Send recovery link',
-  'إرسال رابط الاستعادة يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد. تواصل مع إدارة ATTILA.':
-      'Sending a recovery link requires Firebase to be connected, which is not enabled in this version yet. Contact ATTILA management.',
+  'إرسال رابط الاستعادة يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد. تواصل مع إدارة Sun-Tracking-ST.':
+      'Sending a recovery link requires Firebase to be connected, which is not enabled in this version yet. Contact Sun-Tracking-ST management.',
   'إرسال رابط التأكيد يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد.':
       'Sending a verification link requires Firebase to be connected, which is not enabled in this version yet.',
   'إضافة منظومة': 'Add system',
@@ -280,8 +280,8 @@ const Map<String, String> _arToEn = {
   'إيقاف الحركة': 'Stop movement',
   'ابدأ الآن': 'Start now',
   'اتصال MQTT': 'MQTT connection',
-  'اتصال مباشر بصندوق تحكم ATTILA على الشبكة المحلية':
-      'Direct connection to the ATTILA control box on the local network',
+  'اتصال مباشر بصندوق تحكم Sun-Tracking-ST على الشبكة المحلية':
+      'Direct connection to the Sun-Tracking-ST control box on the local network',
   'اختبار الاتصال المحلي': 'Test local connection',
   'ارتفاع الشمس': 'Sun elevation',
   'استخدام حساب آخر': 'Use another account',
@@ -329,8 +329,8 @@ const Map<String, String> _arToEn = {
   'الجهد': 'Voltage',
   'الحالة': 'Status',
   'الحساب': 'Account',
-  'الحساب موقوف. تواصل مع إدارة ATTILA.':
-      'This account is suspended. Contact ATTILA management.',
+  'الحساب موقوف. تواصل مع إدارة Sun-Tracking-ST.':
+      'This account is suspended. Contact Sun-Tracking-ST management.',
   'الخرطوم': 'Khartoum',
   'الخميس': 'Thursday',
   'الدور': 'Role',
@@ -530,10 +530,6 @@ const Map<String, String> _arToEn = {
   'عميل': 'Customer',
   'عميل تجريبي (محاكاة)': 'Demo customer (simulation)',
   'عنوان صندوق التحكم': 'Control box address',
-  'عين الشمس': 'Eye of the Sun',
-  'عين الشمس – SUN TRACKING SYSTEM': 'Eye of the Sun – SUN TRACKING SYSTEM',
-  'عين الشمس – SUN TRACKING SYSTEM\nATTILA – Engineering Industries & Smart Technologies':
-      'Eye of the Sun – SUN TRACKING SYSTEM\nATTILA – Engineering Industries & Smart Technologies',
   'غير مؤكد': 'Unverified',
   'غير متصل': 'Disconnected',
   'غير محدد': 'Not specified',
@@ -636,8 +632,8 @@ const Map<String, String> _arToEn = {
   'نظرة عامة': 'Overview',
   'هذا البريد مسجل بالفعل. سجل الدخول أو استعد كلمة المرور.':
       'This email is already registered. Sign in or recover your password.',
-  'هذا الحساب معطل. تواصل مع إدارة ATTILA.':
-      'This account is deactivated. Contact ATTILA management.',
+  'هذا الحساب معطل. تواصل مع إدارة Sun-Tracking-ST.':
+      'This account is deactivated. Contact Sun-Tracking-ST management.',
   'هذه اللوحة متاحة لحسابات الإدارة المؤكدة البريد فقط.':
       'This dashboard is available only to admin accounts with a verified email.',
   'هذه هي المنظومة النشطة': 'This is the active system',
@@ -658,37 +654,29 @@ const Map<String, String> _arToEn = {
   '−3° ميل': '−3° tilt',
   '−5° دوران': '−5° rotation',
   'تثبيت التطبيق': 'Install app',
-  'ATTILA-Sun Tracking System – عين الشمس\nنظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.':
-      "ATTILA-Sun Tracking System – Eye of the Sun\nATTILA's smart solar-tracking system: panels follow the sun for continuous energy, with live monitoring and control.",
-  'ثبّت «ATTILA-Sun Tracking System» على جهازك لفتحه كتطبيق مستقل بلا متصفح.':
-      'Install “ATTILA-Sun Tracking System” on your device to open it as a standalone app, no browser needed.',
-  'لتثبيت «ATTILA-Sun Tracking System» على جهازك:\n\n1. افتح قائمة المتصفح (⋮).\n2. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n3. أكّد التثبيت.':
-      'To install “ATTILA-Sun Tracking System” on your device:\n\n1. Open the browser menu (⋮).\n2. Choose “Install app” or “Add to Home Screen”.\n3. Confirm the installation.',
-  'لتثبيت «ATTILA-Sun Tracking System» على الشاشة الرئيسية:\n\n1. اضغط زر المشاركة في متصفح سفاري.\n2. اختر «إضافة إلى الشاشة الرئيسية».\n3. اضغط «إضافة».':
-      'To install “ATTILA-Sun Tracking System” on your Home Screen:\n\n1. Tap the Share button in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap “Add”.',
-  'نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.':
-      "ATTILA's smart solar-tracking system: panels follow the sun for continuous energy, with live monitoring and control.",
-  'ثبّت ATTILA-Sun Tracking System على جهازك':
-      'Install ATTILA-Sun Tracking System on your device',
-  'ATTILA-Sun Tracking System – عين الشمس':
-      'ATTILA-Sun Tracking System – Eye of the Sun',
+  'Sun-Tracking-ST\nنظام ذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.':
+      "Sun-Tracking-ST\nA smart solar-tracking system: panels follow the sun for continuous energy, with live monitoring and control.",
+  'ثبّت «Sun-Tracking-ST» على جهازك لفتحه كتطبيق مستقل بلا متصفح.':
+      'Install “Sun-Tracking-ST” on your device to open it as a standalone app, no browser needed.',
+  'لتثبيت «Sun-Tracking-ST» على جهازك:\n\n1. افتح قائمة المتصفح (⋮).\n2. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n3. أكّد التثبيت.':
+      'To install “Sun-Tracking-ST” on your device:\n\n1. Open the browser menu (⋮).\n2. Choose “Install app” or “Add to Home Screen”.\n3. Confirm the installation.',
+  'لتثبيت «Sun-Tracking-ST» على الشاشة الرئيسية:\n\n1. اضغط زر المشاركة في متصفح سفاري.\n2. اختر «إضافة إلى الشاشة الرئيسية».\n3. اضغط «إضافة».':
+      'To install “Sun-Tracking-ST” on your Home Screen:\n\n1. Tap the Share button in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap “Add”.',
+  'نظام ذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.':
+      "A smart solar-tracking system: panels follow the sun for continuous energy, with live monitoring and control.",
+  'ثبّت Sun-Tracking-ST على جهازك':
+      'Install Sun-Tracking-ST on your device',
+  'Sun-Tracking-ST':
+      'Sun-Tracking-ST',
   'تثبيت': 'Install',
-  'ثبّت Sun-Tracker على جهازك': 'Install Sun-Tracker on your device',
   'افتحه كتطبيق مستقل بسرعة، ويعمل دون اتصال بعد أول فتح.':
       'Open it fast as a standalone app — works offline after the first open.',
   'لاحقاً': 'Later',
   'إغلاق': 'Close',
   'تم تثبيت التطبيق على جهازك': 'The app was installed on your device',
   'حسناً': 'OK',
-  'ثبّت «عين الشمس» على جهازك لفتحه كتطبيق مستقل بلا متصفح.':
-      'Install “Eye of the Sun” on your device to open it as a standalone app, no browser needed.',
-  'عين الشمس – SUN TRACKING': 'Eye of the Sun – SUN TRACKING',
   'على آيفون/آيباد: مشاركة ← إضافة إلى الشاشة الرئيسية':
       'On iPhone/iPad: Share → Add to Home Screen',
   'يعمل دون اتصال بعد أول فتح، ويُحدَّث تلقائياً':
       'Works offline after the first open and updates automatically',
-  'لتثبيت «عين الشمس» على الشاشة الرئيسية:\n\n1. اضغط زر المشاركة في متصفح سفاري.\n2. اختر «إضافة إلى الشاشة الرئيسية».\n3. اضغط «إضافة».':
-      'To install “Eye of the Sun” on your Home Screen:\n\n1. Tap the Share button in Safari.\n2. Choose “Add to Home Screen”.\n3. Tap “Add”.',
-  'لتثبيت «عين الشمس» على جهازك:\n\n1. افتح قائمة المتصفح (⋮).\n2. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n3. أكّد التثبيت.':
-      'To install “Eye of the Sun” on your device:\n\n1. Open the browser menu (⋮).\n2. Choose “Install app” or “Add to Home Screen”.\n3. Confirm the installation.',
 };

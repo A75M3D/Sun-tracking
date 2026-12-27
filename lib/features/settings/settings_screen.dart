@@ -118,7 +118,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ]),
       ),
       SectionTitle('الاتصال المحلي Wi-Fi'.tr,
-          subtitle: 'اتصال مباشر بصندوق تحكم ATTILA على الشبكة المحلية'.tr),
+          subtitle: 'اتصال مباشر بصندوق تحكم Sun-Tracking-ST على الشبكة المحلية'.tr),
       AppCard(
         padding: const EdgeInsets.all(20),
         child:
@@ -248,7 +248,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const SizedBox(height: 20),
       Center(
         child: Text(
-            'ATTILA-Sun Tracking System – عين الشمس\nنظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'.tr,
+            'Sun-Tracking-ST\nنظام ذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'.tr,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall),
       ),

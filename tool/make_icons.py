@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generate ATTILA / عين الشمس PWA icons: SVG (text, publishable through the
+"""Generate Sun-Tracking-ST PWA icons: SVG (text, publishable through the
 text-only GitHub route) + PNG at every size (real files for CI/Android/iOS,
 and base64-embedded into the service worker by tool/publish_web.py).
 
 Design: navy rounded square, orange sun with rays over a tilted solar panel,
-ATTILA wordmark. Maskable variant is full-bleed with art in the safe zone.
+ST wordmark. Maskable variant is full-bleed with art in the safe zone.
 Run from the project root:  python3 tool/make_icons.py
 """
 import math, pathlib
@@ -27,7 +27,7 @@ def svg(maskable: bool) -> str:
         rays.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}"/>')
     bg = ('<rect width="512" height="512" fill="url(#bg)"/>' if maskable else
           '<rect width="512" height="512" rx="96" fill="url(#bg)"/>')
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="عين الشمس – ATTILA">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Sun-Tracking-ST">
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
 <stop offset="0" stop-color="#1E4066"/><stop offset=".55" stop-color="#10243A"/><stop offset="1" stop-color="#0B1A2C"/>
@@ -49,7 +49,7 @@ def svg(maskable: bool) -> str:
 <line x1="187" y1="352" x2="165" y2="428"/><line x1="256" y1="352" x2="256" y2="428"/><line x1="325" y1="352" x2="347" y2="428"/>
 <line x1="96" y1="390" x2="416" y2="390"/>
 </g>
-<text x="256" y="482" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="700" letter-spacing="14" fill="#FFFFFF">ATTILA</text>
+<text x="256" y="482" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="700" letter-spacing="14" fill="#FFFFFF">ST</text>
 </g>
 </svg>
 '''
@@ -111,7 +111,7 @@ def draw_png(size: int, maskable: bool) -> Image.Image:
     try:
         font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
                                   round(40 * scale * k))
-        text = "A T T I L A"
+        text = "S T"
         tw = d.textlength(text, font=font)
         tx, ty = P(256, 482)
         d.text((tx - tw / 2, ty - 40 * scale * k), text, font=font, fill=(255, 255, 255, 255))

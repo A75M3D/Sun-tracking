@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// ATTILA design tokens — single source of truth for the whole app.
+/// Sun-Tracking-ST design tokens — single source of truth for the whole app.
 class AppColors {
   static const navy = Color(0xFF10243A);
   static const navyDeep = Color(0xFF0B1A2C);

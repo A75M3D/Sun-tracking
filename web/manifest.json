@@ -5,7 +5,7 @@
     "productivity",
     "business"
   ],
-  "description": "نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي. ATTILA's smart solar-tracking system: panels follow the sun for continuous energy, with live monitoring and control.",
+  "description": "نظام ذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي. A smart solar-tracking system: panels follow the sun for continuous energy, with live monitoring and control.",
   "dir": "rtl",
   "display": "standalone",
   "display_override": [
@@ -94,11 +94,11 @@
   ],
   "id": "./",
   "lang": "ar",
-  "name": "ATTILA-Sun Tracking System – عين الشمس",
+  "name": "Sun-Tracking-ST",
   "orientation": "any",
   "prefer_related_applications": false,
   "scope": "./",
-  "short_name": "Sun-Tracker",
+  "short_name": "Sun-Tracking-ST",
   "shortcuts": [
     {
       "description": "منظومات التتبع الشمسي المرتبطة بحسابك",

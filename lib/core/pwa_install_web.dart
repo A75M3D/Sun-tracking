@@ -4,7 +4,7 @@ import 'dart:js_interop_unsafe';
 import 'package:flutter/foundation.dart';
 import 'package:web/web.dart' as web;
 
-/// PWA install state, bridged from `window.attilaPwa` in web/index.html
+/// PWA install state, bridged from `window.sunTrackingStPwa` in web/index.html
 /// (captures `beforeinstallprompt` before Flutter boots).
 class PwaInstallState {
   const PwaInstallState(
@@ -22,7 +22,7 @@ final ValueNotifier<PwaInstallState> pwaInstallState =
     ValueNotifier(const PwaInstallState());
 
 JSObject? get _api {
-  final v = web.window.getProperty('attilaPwa'.toJS);
+  final v = web.window.getProperty('sunTrackingStPwa'.toJS);
   return (v == null || v.isUndefinedOrNull) ? null : v as JSObject;
 }
 
@@ -47,7 +47,7 @@ void initPwaInstall() {
   if (_listening) return;
   _listening = true;
   web.window.addEventListener(
-      'attila-pwa', ((web.Event _) => _sync()).toJS);
+      'sun-tracking-st-pwa', ((web.Event _) => _sync()).toJS);
 }
 
 /// Shows the browser install prompt. False when unavailable/dismissed.

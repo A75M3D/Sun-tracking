@@ -27,9 +27,9 @@ Future<void> _install(BuildContext context) async {
       title: Text('تثبيت التطبيق'.tr, textAlign: TextAlign.center),
       content: Text(
         state.isIOS
-            ? 'لتثبيت «ATTILA-Sun Tracking System» على الشاشة الرئيسية:\n\n1. اضغط زر المشاركة في متصفح سفاري.\n2. اختر «إضافة إلى الشاشة الرئيسية».\n3. اضغط «إضافة».'
+            ? 'لتثبيت «Sun-Tracking-ST» على الشاشة الرئيسية:\n\n1. اضغط زر المشاركة في متصفح سفاري.\n2. اختر «إضافة إلى الشاشة الرئيسية».\n3. اضغط «إضافة».'
                 .tr
-            : 'لتثبيت «ATTILA-Sun Tracking System» على جهازك:\n\n1. افتح قائمة المتصفح (⋮).\n2. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n3. أكّد التثبيت.'
+            : 'لتثبيت «Sun-Tracking-ST» على جهازك:\n\n1. افتح قائمة المتصفح (⋮).\n2. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n3. أكّد التثبيت.'
                 .tr,
         textAlign: TextAlign.start,
       ),
@@ -96,7 +96,7 @@ class InstallAppSettingsCard extends StatelessWidget {
             children: [
               SectionTitle('تثبيت التطبيق'.tr,
                   subtitle:
-                      'ثبّت «ATTILA-Sun Tracking System» على جهازك لفتحه كتطبيق مستقل بلا متصفح.'
+                      'ثبّت «Sun-Tracking-ST» على جهازك لفتحه كتطبيق مستقل بلا متصفح.'
                           .tr),
               AppCard(
                 padding: const EdgeInsets.all(20),
@@ -110,7 +110,7 @@ class InstallAppSettingsCard extends StatelessWidget {
                           child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('ATTILA-Sun Tracking System – عين الشمس'.tr,
+                                Text('Sun-Tracking-ST'.tr,
                                     style:
                                         Theme.of(context).textTheme.titleSmall),
                                 Text(
@@ -139,7 +139,7 @@ class InstallAppSettingsCard extends StatelessWidget {
 }
 
 
-/// Prominent ATTILA-branded install popup/banner. Appears (animated) only
+/// Prominent Sun-Tracking-ST-branded install popup/banner. Appears (animated) only
 /// when installation is actually available (`beforeinstallprompt`) or on
 /// iOS (manual Add to Home Screen). Dismissing it snoozes it for 7 days;
 /// the header/settings install buttons remain available meanwhile.
@@ -249,7 +249,7 @@ class _InstallAppPopupState extends State<InstallAppPopup> {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
-                                          'ثبّت ATTILA-Sun Tracking System على جهازك'.tr,
+                                          'ثبّت Sun-Tracking-ST على جهازك'.tr,
                                           style: const TextStyle(
                                               fontFamily: 'Cairo',
                                               color: Colors.white,
@@ -258,7 +258,7 @@ class _InstallAppPopupState extends State<InstallAppPopup> {
                                               height: 1.3)),
                                       const SizedBox(height: 4),
                                       Text(
-                                          'نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'
+                                          'نظام ذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'
                                               .tr,
                                           style: const TextStyle(
                                               fontFamily: 'Cairo',

@@ -44,7 +44,7 @@ class SunTrackingApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return MaterialApp(
-      title: 'ATTILA-Sun Tracking System – عين الشمس'.tr,
+      title: 'Sun-Tracking-ST'.tr,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
@@ -303,7 +303,7 @@ class _MainShellState extends State<MainShell> {
                                       style: const TextStyle(
                                           color: Colors.white60, fontSize: 12)),
                                   const SizedBox(height: 8),
-                                  const Text('ATTILA © 2026',
+                                  const Text('Sun-Tracking-ST © 2026',
                                       style: TextStyle(
                                           color: Colors.white38, fontSize: 11)),
                                 ],

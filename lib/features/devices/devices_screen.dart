@@ -341,7 +341,7 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                                           : null,
                                   decoration: InputDecoration(
                                       labelText: 'الرقم التسلسلي'.tr,
-                                      hintText: 'ATTILA-XXXX-000',
+                                      hintText: 'ST-XXXX-000',
                                       prefixIcon:
                                           Icon(Icons.qr_code_2_outlined))),
                             ),

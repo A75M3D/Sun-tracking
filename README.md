@@ -1,6 +1,6 @@
-# عين الشمس – SUN TRACKING SYSTEM
+# Sun-Tracking-ST
 
-**ATTILA – Engineering Industries & Smart Technologies**
+**Sun-Tracking-ST**
 حركة ذكية.. وطاقة مستمرة.
 
 تطبيق Flutter احترافي لمراقبة والتحكم في منظومات تتبع شمسي: لوحة رئيسية، أجهزة، مراقبة حية، لوحة تحكم، إحصائيات، تنبيهات، إعدادات وملف شخصي — عربي RTL، وضع فاتح/داكن.

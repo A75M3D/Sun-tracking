@@ -5,25 +5,25 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="ATTILA-Sun Tracking System – عين الشمس. نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي. ATTILA's smart solar-tracking system: panels follow the sun for continuous energy, with live monitoring and control.">
-  <meta name="application-name" content="ATTILA-Sun Tracking System">
+  <meta name="description" content="Sun-Tracking-ST. نظام ذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي. A smart solar-tracking system: panels follow the sun for continuous energy, with live monitoring and control.">
+  <meta name="application-name" content="Sun-Tracking-ST">
   <meta name="theme-color" content="#10243A">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Sun-Tracker">
+  <meta name="apple-mobile-web-app-title" content="Sun-Tracking-ST">
   <meta name="msapplication-TileColor" content="#10243A">
   <meta name="msapplication-TileImage" content="icons/Icon-144.png">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="ATTILA-Sun Tracking System – عين الشمس">
-  <meta property="og:title" content="ATTILA-Sun Tracking System – عين الشمس">
-  <meta property="og:description" content="نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.">
+  <meta property="og:site_name" content="Sun-Tracking-ST">
+  <meta property="og:title" content="Sun-Tracking-ST">
+  <meta property="og:description" content="نظام ذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.">
   <meta property="og:url" content="https://a75m3d.github.io/Sun-tracking/">
   <meta property="og:image" content="https://a75m3d.github.io/Sun-tracking/icons/Icon-512.png">
   <meta property="og:locale" content="ar_SD">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="ATTILA-Sun Tracking System – عين الشمس">
-  <meta name="twitter:description" content="نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.">
+  <meta name="twitter:title" content="Sun-Tracking-ST">
+  <meta name="twitter:description" content="نظام ذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.">
   <meta name="twitter:image" content="https://a75m3d.github.io/Sun-tracking/icons/Icon-512.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="apple-touch-icon" sizes="152x152" href="icons/Icon-152.png">
@@ -31,12 +31,12 @@
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/Icon-192.png">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
-  <title>ATTILA-Sun Tracking System – عين الشمس</title>
+  <title>Sun-Tracking-ST</title>
   <link rel="manifest" href="manifest.json">
   <script>
     // PWA install bridge: capture beforeinstallprompt before Flutter boots
     // and expose it to Dart (lib/core/pwa_install_web.dart). State changes
-    // fire an 'attila-pwa' window event.
+    // fire an 'sun-tracking-st-pwa' window event.
     (function () {
       var deferred = null;
       var ua = navigator.userAgent || '';
@@ -47,7 +47,7 @@
           window.matchMedia('(display-mode: minimal-ui)').matches ||
           navigator.standalone === true;
       }
-      var api = window.attilaPwa = {
+      var api = window.sunTrackingStPwa = {
         canInstall: false,
         standalone: standalone(),
         isIOS: isIOS,
@@ -63,7 +63,7 @@
       };
       function emit() {
         api.standalone = standalone();
-        window.dispatchEvent(new CustomEvent('attila-pwa'));
+        window.dispatchEvent(new CustomEvent('sun-tracking-st-pwa'));
       }
       window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
@@ -105,7 +105,7 @@
 <body>
   <div id="loading" aria-hidden="true">
     <div class="sun">☀</div>
-    <h1>Sun-Tracker-ST</h1>
+    <h1>Sun-Tracking-ST</h1>
     <div class="bar"><i></i></div>
   </div>
   <div id="update-gate" role="alertdialog" aria-modal="true" aria-label="تحديث">
@@ -123,7 +123,7 @@
       if (!('serviceWorker' in navigator)) return;
       var gate = document.getElementById('update-gate');
       var btn = document.getElementById('update-now');
-      var KEY = 'sun-tracker-sw-version';
+      var KEY = 'sun-tracking-st-sw-version';
       var hadController = !!navigator.serviceWorker.controller;
       var pendingVersion = null;
       var applying = false;

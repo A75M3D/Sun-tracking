@@ -56,7 +56,7 @@ String arabicAuthError(Object e) {
       'too-many-requests' => 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.'.tr,
       'network-request-failed' =>
         'تعذر الاتصال بالشبكة. تحقق من الإنترنت وحاول مجدداً.'.tr,
-      'user-disabled' => 'هذا الحساب معطل. تواصل مع إدارة ATTILA.'.tr,
+      'user-disabled' => 'هذا الحساب معطل. تواصل مع إدارة Sun-Tracking-ST.'.tr,
       'requires-recent-login' =>
         'لأسباب أمنية سجل الدخول من جديد ثم أعد المحاولة.'.tr,
       _ => 'حدث خطأ غير متوقع (${e.code}). حاول مرة أخرى.'.tr,
@@ -346,7 +346,7 @@ class LocationService {
   }
 }
 
-/// Local Wi-Fi connection to the ATTILA control box.
+/// Local Wi-Fi connection to the Sun-Tracking-ST control box.
 /// Protocol is intentionally isolated here: adjust paths/payload once the
 /// real firmware API is documented. No command is sent without explicit IP.
 class LocalDeviceService {

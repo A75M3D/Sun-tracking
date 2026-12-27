@@ -8,7 +8,7 @@ import '../app_state.dart';
 import '../theme/app_theme.dart';
 import '../l10n.dart';
 
-/// ATTILA sun mark in a navy rounded square with an orange ring.
+/// Sun-Tracking-ST sun mark in a navy rounded square with an orange ring.
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key, this.size = 84, this.onDark = false});
   final double size;
@@ -80,7 +80,7 @@ class BrandWordmark extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(compact ? 'Sun-Tracker' : 'ATTILA-Sun Tracking System',
+              Text(compact ? 'Sun-Tracking-ST' : 'Sun-Tracking-ST',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -88,7 +88,7 @@ class BrandWordmark extends StatelessWidget {
                       fontSize: compact ? 15.5 : 21,
                       fontWeight: FontWeight.w800,
                       height: 1.2)),
-              Text(compact ? 'عين الشمس • ATTILA'.tr : 'نظام أتيلا الذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'.tr,
+              Text(compact ? 'Sun-Tracking-ST'.tr : 'نظام ذكي لتتبع الشمس: يحرّك الألواح مع الشمس لطاقة مستمرة، مع مراقبة وتحكم لحظي.'.tr,
                   maxLines: compact ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

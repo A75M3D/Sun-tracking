@@ -129,7 +129,7 @@ class AppState extends ChangeNotifier {
       devices = [
         SolarDevice(
             deviceId: 'demo-1',
-            serialNumber: 'ATTILA-DEMO-001',
+            serialNumber: 'ST-DEMO-001',
             deviceName: 'منظومة تجريبية'.tr,
             ownerId: user?.uid ?? 'demo',
             city: 'الخرطوم'.tr,
@@ -254,7 +254,7 @@ class AppState extends ChangeNotifier {
       if (user != null && !user!.isActive) {
         user = null;
         await auth.signOut();
-        return 'الحساب موقوف. تواصل مع إدارة ATTILA.'.tr;
+        return 'الحساب موقوف. تواصل مع إدارة Sun-Tracking-ST.'.tr;
       }
       demoSession = false;
       pendingVerificationEmail = null;
@@ -295,7 +295,7 @@ class AppState extends ChangeNotifier {
       }
       if (!verifiedUser.isActive) {
         await auth.signOut();
-        return 'الحساب موقوف. تواصل مع إدارة ATTILA.'.tr;
+        return 'الحساب موقوف. تواصل مع إدارة Sun-Tracking-ST.'.tr;
       }
       user = verifiedUser;
       demoSession = false;
@@ -321,12 +321,12 @@ class AppState extends ChangeNotifier {
     user = AppUser(
         uid: 'demo-session',
         fullName: 'مستخدم تجريبي'.tr,
-        email: 'demo@attila.simulation');
+        email: 'demo@sun-tracking-st.simulation');
     if (devices.isEmpty) {
       devices = [
         SolarDevice(
             deviceId: 'demo-1',
-            serialNumber: 'ATTILA-DEMO-001',
+            serialNumber: 'ST-DEMO-001',
             deviceName: 'منظومة تجريبية'.tr,
             ownerId: 'demo',
             city: 'الخرطوم'.tr,
@@ -377,7 +377,7 @@ class AppState extends ChangeNotifier {
 
   Future<String?> resetPassword(String email) async {
     if (!cloudReady) {
-      return 'إرسال رابط الاستعادة يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد. تواصل مع إدارة ATTILA.'.tr;
+      return 'إرسال رابط الاستعادة يحتاج ربط Firebase، وهو غير مفعّل في هذه النسخة بعد. تواصل مع إدارة Sun-Tracking-ST.'.tr;
     }
     try {
       await auth.resetPassword(email);

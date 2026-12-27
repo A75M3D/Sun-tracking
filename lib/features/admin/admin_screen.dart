@@ -66,7 +66,7 @@ class _AdminScreenState extends State<AdminScreen> {
         padding: Responsive.pagePadding(context).copyWith(bottom: 0),
         child: Column(children: [
           PageHeader(
-            eyebrow: 'ATTILA Admin',
+            eyebrow: 'Sun-Tracking-ST Admin',
             title: 'لوحة تحكم الأدمن'.tr,
             subtitle: 'مراقبة المنصة وإدارتها من بيانات Firestore الحقيقية.'.tr,
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [

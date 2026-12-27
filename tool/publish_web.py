@@ -50,18 +50,18 @@ for rel in ICON_FILES:
     img.save(buf, format="PNG", optimize=True)
     embedded_icons[rel] = base64.b64encode(buf.getvalue()).decode()
 
-sw_header = """// ATTILA PWA icon/font layer (prepended by tool/publish_web.py).
+sw_header = """// Sun-Tracking-ST PWA icon/font layer (prepended by tool/publish_web.py).
 // Serves the PNG icons that the text-only publish route cannot upload, and
 // runtime-caches Google Fonts (Cairo) for offline use. Everything else
 // falls through to Flutter's service worker below, untouched.
 'use strict';
-const ATTILA_ICONS = %s;
-const ATTILA_CACHE = 'attila-pwa-v1';
+const ST_ICONS = %s;
+const ST_CACHE = 'sun-tracking-st-pwa-v1';
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   const rel = url.pathname.replace(/^.*\\/(icons\\/[^/]+|favicon\\.png)$/, '$1');
-  if (url.origin === self.location.origin && ATTILA_ICONS[rel]) {
-    const bin = atob(ATTILA_ICONS[rel]);
+  if (url.origin === self.location.origin && ST_ICONS[rel]) {
+    const bin = atob(ST_ICONS[rel]);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     event.respondWith(new Response(bytes, {
@@ -72,7 +72,7 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.hostname === 'fonts.googleapis.com' ||
       url.hostname === 'fonts.gstatic.com') {
-    event.respondWith(caches.open(ATTILA_CACHE).then(async (cache) => {
+    event.respondWith(caches.open(ST_CACHE).then(async (cache) => {
       const hit = await cache.match(event.request);
       if (hit) return hit;
       const res = await fetch(event.request);
