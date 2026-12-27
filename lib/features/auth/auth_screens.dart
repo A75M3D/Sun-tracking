@@ -142,28 +142,22 @@ class _SplashScreenState extends State<SplashScreen>
                             children: [
                               const BrandLogo(size: 104, onDark: true),
                               const SizedBox(height: 24),
-                              Text('ATTILA',
+                              Text('Sun-Tracker-ST',
                                   textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  softWrap: false,
                                   style: TextStyle(
                                       color: Colors.white,
                                       fontSize:
-                                          (size.width * .14).clamp(44.0, 84.0),
+                                          (size.width * .09).clamp(34.0, 64.0),
                                       fontWeight: FontWeight.w800,
-                                      letterSpacing: 4,
+                                      letterSpacing: 2,
                                       height: 1.1,
                                       shadows: const [
                                         Shadow(
                                             color: Colors.black54,
                                             blurRadius: 18)
                                       ])),
-                              const SizedBox(height: 6),
-                              const Text('Sun Tracking System',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                      color: Color(0xFFFBBF24),
-                                      fontSize: 11,
-                                      letterSpacing: 3,
-                                      fontWeight: FontWeight.w700)),
                             ]),
                       ),
                     ),

@@ -106,9 +106,10 @@ void main() {
     await state.load();
     await tester.pumpWidget(ChangeNotifierProvider.value(
         value: state, child: const SunTrackingApp()));
-    expect(find.text('ATTILA'), findsOneWidget);
-    expect(find.text('Sun Tracking System'), findsOneWidget);
-    expect(Directionality.of(tester.element(find.text('ATTILA'))),
+    expect(find.text('Sun-Tracker-ST'), findsOneWidget);
+    expect(find.text('ATTILA'), findsNothing);
+    expect(find.text('Sun Tracking System'), findsNothing);
+    expect(Directionality.of(tester.element(find.text('Sun-Tracker-ST'))),
         TextDirection.rtl);
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpWidget(const SizedBox());
